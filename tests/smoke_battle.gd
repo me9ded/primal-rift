@@ -14,6 +14,7 @@ const CASES := [
 	{"kind": "trainer", "trainer_id": "juno", "region": "verdant_basin", "personality": "tactical", "enemy_name": "Juno Vale"},
 	{"kind": "trainer", "trainer_id": "hale", "region": "ember_caldera", "personality": "boss", "enemy_name": "Dr. Corvin Hale"},
 	{"kind": "wild", "region": "shattered_mesa", "enemy_team": [["boulderdome", 2]], "enemy_name": "Wild Boulderdome", "personality": "wild", "skip_finisher": true},
+	{"kind": "wild", "region": "verdant_basin", "enemy_team": [["voltclaw", 2]], "enemy_name": "Wild Voltclaw", "personality": "wild", "abort_finisher": true},
 ]
 
 var _case := 0
@@ -27,6 +28,7 @@ var _finishers_total := 0
 var _skip_sent = null  # the finisher we skipped
 var _scale_after_skip := -1.0
 var _scale_before_slowmo := -1.0
+var _aborting := false
 
 
 func _initialize() -> void:
@@ -60,7 +62,7 @@ func _next() -> void:
 	_scene = BattleScene.new()
 	_scene.setup(cfg)
 	_scene.auto_play = true
-	if cfg.get("skip_finisher", false):
+	if cfg.get("skip_finisher", false) or cfg.get("abort_finisher", false):
 		_scene.auto_speed = 1.0  # real pacing, so the finisher reaches its slow motion
 	g.settings.values.reduced_effects = false
 	Engine.time_scale = 4.0
@@ -112,7 +114,33 @@ func _on_finished(outcome: Dictionary) -> void:
 	_next.call_deferred()
 
 
+## Frees the battle in the middle of the finisher's slow motion (leaving the
+## scene mid-cinematic) and checks the game isn't left slowed down.
+func _abort_check() -> bool:
+	if not CASES[_case].get("abort_finisher", false) or _scene == null or not is_instance_valid(_scene):
+		return false
+	if _scene.finisher and _scene.finisher._prev_scale >= 0.0:
+		var before: float = _scene.finisher._prev_scale
+		_scene.queue_free()
+		await process_frame
+		await process_frame
+		if not is_equal_approx(Engine.time_scale, before):
+			_failures.append("case %d: freeing the battle mid-finisher left time_scale at %.2f" % [_case, Engine.time_scale])
+		else:
+			print("  -> battle freed mid-finisher; time scale restored to %.2f" % before)
+		_scene = null
+		_case += 1
+		_next.call_deferred()
+		return true
+	return false
+
+
 func _process(_delta: float) -> bool:
+	if not _aborting and _case < CASES.size() and _scene and is_instance_valid(_scene) and CASES[_case].get("abort_finisher", false) \
+			and _scene.finisher and _scene.finisher._prev_scale >= 0.0:
+		_aborting = true
+		_abort_check()
+		return false
 	if _skip_sent and _scale_after_skip < 0.0 and not _skip_sent.active:
 		_scale_after_skip = Engine.time_scale
 	if _scene and is_instance_valid(_scene) and _scene.finisher and _scene.finisher._prev_scale >= 0.0 \

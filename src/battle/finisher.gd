@@ -21,11 +21,24 @@ const Vfx = preload("res://src/visual/vfx.gd")
 const UI = preload("res://src/ui/ui_kit.gd")
 
 ## Body plan -> [attacker choreography (DinoRig.finisher), target reaction
-## (DinoRig.knockdown), camera for the impact].
+## (DinoRig.knockdown), "melee" or "ranged" (a wave sent from the mouth)].
 const STYLES := {
-	"theropod": ["maul", "thrown", "close"],
+	"theropod": ["maul", "thrown", "melee"],
+	"raptor": ["sickle_leap", "launched", "melee"],
+	"spinosaur": ["sail_crash", "crushed", "melee"],
+	"stego": ["spike_sweep", "launched", "melee"],
+	"ankylo": ["club_spin", "launched", "melee"],
+	"ceratops": ["horn_toss", "launched", "melee"],
+	"hadrosaur": ["crest_call", "thrown", "ranged"],
+	"pachy": ["dome_charge", "launched", "melee"],
+	"ptero": ["sky_dive", "crushed", "melee"],
+	"sauropod": ["titan_stomp", "crushed", "melee"],
 }
-const DEFAULT_STYLE := ["maul", "thrown", "close"]
+const DEFAULT_STYLE := ["maul", "thrown", "melee"]
+## Choreographies that rise well above standing height during the wind-up
+## (metres, before model scale) get a raised wind-up shot instead of the low
+## orbit, so the head stays in frame.
+const WINDUP_LIFT := {"sky_dive": 3.2, "titan_stomp": 1.4, "sail_crash": 0.8}
 
 var scene  # battle_scene.gd
 var ev: Dictionary
@@ -97,16 +110,27 @@ func play() -> void:
 	var contact: float = moves.contact
 	if short:
 		scene._cam_attack_shot(side, 0.25, true)
+	elif WINDUP_LIFT.has(style[0]):
+		_cam_rise(float(WINDUP_LIFT[style[0]]) * att.model_scale, contact * 0.6)
 	else:
 		scene._cam_orbit(side, contact * 0.8)
 		Vfx.windup(scene, att.global_position, element, maxf(1.3, att.length * 0.45), contact)
 	Audio.roar_for(att.height)
-	await _step(contact * 0.7)
+	var release: float = moves.get("release", -1.0)
+	var cam_at := contact * 0.7 if release < 0.0 else minf(contact * 0.7, release)
+	await _step(cam_at)
 	# Action: side-on, so both dinosaurs read at the moment of contact
-	_cam_profile(contact * 0.3 if not short else 0.2)
+	_cam_profile((contact - cam_at) if not short else 0.2)
 	Vfx.trail(scene, att.motion, element, contact * 0.4)
 	Audio.sfx("whoosh", -4.0)
-	await _step(contact * 0.3)
+	if release >= 0.0:
+		await _step(release - cam_at)
+		if not skipped:
+			Vfx.stream(scene, att.mouth_position(), def.center_position(), element, contact - release + 0.4)
+			Audio.element_sfx(element, -3.0)
+		await _step(contact - release)
+	else:
+		await _step(contact - cam_at)
 	if skipped:
 		_resolve_skip()
 		return
@@ -114,9 +138,10 @@ func play() -> void:
 	var hold := 0.27 if style[1] == "thrown" else 0.0
 	var down: float = def.knockdown(style[1], hold)
 	_show_damage(element)
-	Vfx.element_hit(scene, def.center_position(), element, 2.2)
+	# Strong enough to read, light enough not to hide the reaction.
+	Vfx.element_hit(scene, def.center_position(), element, 1.5)
 	Vfx.ring(scene, def.global_position + Vector3.UP * 0.1, element, 2.6)
-	Vfx.burst(scene, def.center_position(), element, 1.6)
+	Vfx.burst(scene, def.center_position(), element, 1.1)
 	scene.shake(1.0)
 	Game.rumble(0.8, 1.0, 0.35)
 	Audio.element_sfx(element, -2.0)
@@ -143,6 +168,18 @@ func play() -> void:
 		_resolve_skip()
 		return
 	_recover()
+
+
+## Wind-up shot for a rearing or climbing attacker: pulled back from the
+## front quarter and looking up to where its head will be.
+func _cam_rise(lift: float, dur: float) -> void:
+	var me: Vector3 = scene.slots[side]
+	var h: float = scene.rigs[side].height
+	var front := Vector3(-1 if side == "b" else 1, 0, 0)
+	var look := me + Vector3.UP * (h * 0.5 + lift * 0.75)
+	var dist := 3.4 + (h + lift) * 1.15
+	var pos: Vector3 = me + (front * 0.55 + Vector3(0, 0, 1)).normalized() * dist + Vector3.UP * (0.6 + h * 0.2)
+	scene._cam_to(Transform3D(Basis(), pos).looking_at(look, Vector3.UP), dur)
 
 
 ## Side-on fighting-game shot of both dinosaurs, slightly in front of the

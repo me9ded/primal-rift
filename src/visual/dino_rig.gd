@@ -369,6 +369,183 @@ func finisher(style: String, reach: float) -> Dictionary:
 			tw.tween_interval(0.14)
 			_settle(tw, 0.45)
 			return {"contact": 0.66, "total": 1.81}
+		"sickle_leap":
+			# Raptor: coil deep, spring in a high arc, land claws-first, two
+			# rapid slashes.
+			tw.tween_property(self, "crouch", 0.95, 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			tw.parallel().tween_property(motion, "scale", _squash(0.8), 0.3)
+			tw.parallel().tween_property(self, "lean", -0.3, 0.3)
+			tw.parallel().tween_property(self, "squint", 1.0, 0.2)
+			tw.parallel().tween_property(self, "tail_lash", 0.8, 0.3)
+			tw.tween_interval(0.1)
+			tw.tween_property(motion, "position:z", -d * 0.85, 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			tw.parallel().tween_method(_arc.bind(1.6), 0.0, 1.0, 0.3)
+			tw.parallel().tween_property(motion, "rotation:x", -0.35, 0.3)
+			tw.parallel().tween_property(motion, "scale", _stretch(1.2), 0.12)
+			tw.parallel().tween_property(self, "crouch", 0.0, 0.12)
+			tw.parallel().tween_property(self, "jaw_open", 0.8, 0.2)
+			tw.tween_property(motion, "scale", _squash(0.8), 0.06)
+			tw.parallel().tween_property(motion, "position:z", -d, 0.06)
+			tw.parallel().tween_property(motion, "rotation:x", 0.0, 0.06)
+			for i in 2:
+				var sgn := 1.0 if i % 2 == 0 else -1.0
+				tw.tween_property(self, "lean", 0.8 if i == 0 else -0.2, 0.08)
+				tw.parallel().tween_property(motion, "rotation:z", 0.08 * sgn, 0.08)
+				tw.parallel().tween_property(motion, "scale", Vector3.ONE, 0.08)
+			tw.tween_interval(0.12)
+			_settle(tw, 0.45)
+			return {"contact": 0.7, "total": 1.49}
+		"sail_crash":
+			# Spinosaur: rear up with the sail flared, then crash down jaws
+			# first.
+			tw.tween_property(motion, "rotation:x", 0.55, 0.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			tw.parallel().tween_property(motion, "position", Vector3(0, 0.3, d * 0.1), 0.4)
+			tw.parallel().tween_property(self, "jaw_open", 1.0, 0.4)
+			tw.parallel().tween_property(self, "head_pitch", 0.6, 0.4)
+			tw.parallel().tween_property(self, "squint", 1.0, 0.3)
+			tw.parallel().tween_property(self, "tail_lash", 0.7, 0.4)
+			tw.parallel().tween_property(motion, "scale", Vector3(0.95, 1.12, 0.95), 0.4)
+			tw.tween_interval(0.15)
+			tw.tween_property(motion, "rotation:x", -0.25, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw.parallel().tween_property(motion, "position", Vector3(0, 0, -d), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw.parallel().tween_property(self, "head_pitch", -0.3, 0.16)
+			tw.parallel().tween_property(self, "lean", 0.6, 0.16)
+			tw.parallel().tween_property(motion, "scale", _stretch(1.15), 0.16)
+			tw.tween_property(motion, "scale", _squash(0.82), 0.06)
+			tw.parallel().tween_property(self, "jaw_open", 0.1, 0.06)
+			tw.tween_interval(0.2)
+			tw.tween_property(self, "head_pitch", 0.4, 0.15)
+			_settle(tw, 0.5)
+			return {"contact": 0.71, "total": 1.62}
+		"spike_sweep":
+			# Stegosaur: wind the body back, then swing the spiked tail through
+			# the target and back again.
+			tw.tween_property(motion, "rotation:y", -0.5, 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			tw.parallel().tween_property(motion, "position:z", -d * 0.55, 0.3)
+			tw.parallel().tween_property(self, "crouch", 0.4, 0.3)
+			tw.parallel().tween_property(self, "squint", 1.0, 0.2)
+			tw.parallel().tween_property(self, "tail_lash", 1.0, 0.3)
+			tw.tween_property(motion, "rotation:y", PI, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw.tween_property(motion, "rotation:y", PI + 0.7, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			tw.tween_property(motion, "rotation:y", PI - 0.6, 0.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			tw.tween_interval(0.1)
+			_settle(tw, 0.5)
+			return {"contact": 0.48, "total": 1.4}
+		"club_spin":
+			# Ankylosaur: brace low and turn away, then a full spin that
+			# brings the tail club round into the target.
+			tw.tween_property(motion, "rotation:y", -0.6, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			tw.parallel().tween_property(motion, "position:z", -d * 0.45, 0.35)
+			tw.parallel().tween_property(self, "crouch", 0.5, 0.35)
+			tw.parallel().tween_property(motion, "scale", _squash(0.9), 0.35)
+			tw.parallel().tween_property(self, "squint", 1.0, 0.25)
+			tw.parallel().tween_property(self, "tail_lash", 1.0, 0.35)
+			tw.tween_property(motion, "rotation:y", PI, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw.parallel().tween_property(motion, "scale", Vector3.ONE, 0.2)
+			tw.tween_property(motion, "rotation:y", TAU - 0.3, 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			tw.parallel().tween_method(_arc.bind(0.25), 0.0, 1.0, 0.25)
+			tw.tween_property(motion, "rotation:y", TAU, 0.15)
+			tw.tween_callback(func(): motion.rotation.y = 0.0)
+			tw.tween_interval(0.1)
+			_settle(tw, 0.45)
+			return {"contact": 0.55, "total": 1.5}
+		"horn_toss":
+			# Ceratopsian: horns down, paw the ground twice, charge, and toss
+			# the target with a heave of the head.
+			tw.tween_property(self, "head_pitch", -0.8, 0.12)
+			tw.parallel().tween_property(self, "squint", 1.0, 0.12)
+			tw.parallel().tween_property(self, "tail_lash", 0.6, 0.12)
+			for i in 2:
+				tw.tween_property(self, "crouch", 0.5, 0.12).set_trans(Tween.TRANS_SINE)
+				tw.parallel().tween_property(motion, "scale", _squash(0.9), 0.12)
+				tw.tween_property(self, "crouch", 0.1, 0.12).set_trans(Tween.TRANS_SINE)
+				tw.parallel().tween_property(motion, "scale", Vector3.ONE, 0.12)
+			tw.tween_property(motion, "position:z", -d, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw.parallel().tween_property(self, "lean", 0.5, 0.2)
+			tw.parallel().tween_property(motion, "scale", _stretch(1.12), 0.2)
+			tw.tween_property(self, "head_pitch", 0.9, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.parallel().tween_property(motion, "rotation:x", 0.2, 0.16)
+			tw.parallel().tween_property(self, "jaw_open", 0.6, 0.16)
+			tw.parallel().tween_property(motion, "scale", Vector3.ONE, 0.16)
+			tw.tween_interval(0.15)
+			_settle(tw, 0.5)
+			return {"contact": 0.8, "total": 1.61}
+		"crest_call":
+			# Hadrosaur: a deep breath that swells the chest, then a resonant
+			# blast through the crest; the sound wave does the damage.
+			tw.tween_property(self, "lean", -0.6, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			tw.parallel().tween_property(self, "head_pitch", 0.9, 0.45)
+			tw.parallel().tween_property(self, "jaw_open", 0.3, 0.45)
+			tw.parallel().tween_property(motion, "scale", Vector3(1.08, 1.1, 1.08), 0.45)
+			tw.parallel().tween_property(self, "squint", 1.0, 0.3)
+			tw.tween_interval(0.17)
+			tw.tween_property(self, "head_pitch", -0.15, 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw.parallel().tween_property(self, "lean", 0.5, 0.1)
+			tw.parallel().tween_property(self, "jaw_open", 1.0, 0.1)
+			tw.parallel().tween_property(motion, "scale", _stretch(1.1), 0.1)
+			tw.parallel().tween_property(motion, "position:z", -d * 0.1, 0.1)
+			for i in 6:
+				tw.tween_property(motion, "rotation:z", 0.03 if i % 2 == 0 else -0.03, 0.09)
+			tw.tween_property(motion, "rotation:z", 0.0, 0.01)
+			_settle(tw, 0.45)
+			return {"release": 0.62, "contact": 0.82, "total": 1.72}
+		"dome_charge":
+			# Pachycephalosaur: back off with the dome lowered, then a flat-out
+			# charge and a headbutt that bounces it back.
+			tw.tween_property(motion, "position:z", d * 0.25, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			tw.parallel().tween_property(self, "crouch", 0.5, 0.35)
+			tw.parallel().tween_property(self, "head_pitch", -0.9, 0.35)
+			tw.parallel().tween_property(self, "squint", 1.0, 0.25)
+			tw.parallel().tween_property(motion, "scale", _squash(0.88), 0.35)
+			tw.tween_interval(0.1)
+			tw.tween_property(motion, "position:z", -d, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw.parallel().tween_property(self, "crouch", 0.1, 0.18)
+			tw.parallel().tween_property(self, "lean", 0.6, 0.18)
+			tw.parallel().tween_property(motion, "scale", _stretch(1.18), 0.18)
+			tw.tween_property(motion, "scale", _squash(0.8), 0.05)
+			tw.tween_property(motion, "position:z", -d + 0.4 / model_scale, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			tw.parallel().tween_property(motion, "scale", Vector3.ONE, 0.12)
+			tw.tween_interval(0.1)
+			_settle(tw, 0.45)
+			return {"contact": 0.63, "total": 1.35}
+		"sky_dive":
+			# Pterosaur: climb steeply, hang at the top, then dive talons-first
+			# and pull up.
+			tw.tween_property(motion, "position", Vector3(0, 3.0, d * 0.2), 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			tw.parallel().tween_property(motion, "rotation:x", 0.3, 0.5)
+			tw.parallel().tween_property(self, "squint", 1.0, 0.3)
+			tw.tween_interval(0.12)
+			tw.tween_property(motion, "position", Vector3(0, 0.2, -d), 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw.parallel().tween_property(motion, "rotation:x", -0.7, 0.18)
+			tw.parallel().tween_property(motion, "scale", _stretch(1.25), 0.18)
+			tw.parallel().tween_property(self, "jaw_open", 0.9, 0.18)
+			tw.tween_property(motion, "scale", _squash(0.85), 0.06)
+			tw.parallel().tween_property(motion, "position:y", 0.05, 0.06)
+			tw.tween_property(motion, "position", Vector3(0, 1.2, -d * 0.6), 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			tw.parallel().tween_property(motion, "rotation:x", 0.25, 0.25)
+			tw.parallel().tween_property(motion, "scale", Vector3.ONE, 0.2)
+			_settle(tw, 0.5)
+			return {"contact": 0.8, "total": 1.61}
+		"titan_stomp":
+			# Sauropod: rear up on the hind legs, then bring the forelegs down
+			# with the whole body's weight; the ground shakes.
+			tw.tween_property(motion, "rotation:x", 0.45, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			tw.parallel().tween_property(motion, "position", Vector3(0, 0.5, -d * 0.25), 0.55)
+			tw.parallel().tween_property(self, "head_pitch", 0.5, 0.55)
+			tw.parallel().tween_property(self, "jaw_open", 0.8, 0.55)
+			tw.parallel().tween_property(self, "tail_lash", 0.6, 0.55)
+			tw.parallel().tween_property(self, "squint", 1.0, 0.4)
+			tw.tween_interval(0.2)
+			tw.tween_property(motion, "rotation:x", -0.08, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw.parallel().tween_property(motion, "position", Vector3(0, 0, -d * 0.6), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw.parallel().tween_property(self, "head_pitch", -0.2, 0.16)
+			tw.tween_property(motion, "scale", _squash(0.82), 0.06)
+			tw.parallel().tween_property(self, "jaw_open", 0.2, 0.06)
+			for i in 3:
+				tw.tween_property(motion, "rotation:z", 0.03 if i % 2 == 0 else -0.03, 0.06)
+			tw.tween_property(motion, "rotation:z", 0.0, 0.01)
+			_settle(tw, 0.55)
+			return {"contact": 0.91, "total": 1.7}
 	var t := attack("bite", reach)
 	return {"contact": t, "total": t + 0.6}
 
@@ -455,6 +632,11 @@ func lie_down() -> void:
 	squint = 1.8
 	head_pitch = -0.3
 	fainted = true
+
+
+## Vertical arc for leaps (tween_method with the height bound).
+func _arc(v: float, h: float) -> void:
+	motion.position.y = sin(v * PI) * h
 
 
 func _hop(v: float) -> void:
