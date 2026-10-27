@@ -6,8 +6,8 @@ shader_type sky;
 uniform vec3 top_color : source_color = vec3(0.16, 0.42, 0.85);
 uniform vec3 horizon_color : source_color = vec3(0.72, 0.88, 0.98);
 uniform vec3 ground_color : source_color = vec3(0.35, 0.5, 0.3);
-uniform vec3 cloud_light : source_color = vec3(1.0, 0.99, 0.96);
-uniform vec3 cloud_shade : source_color = vec3(0.68, 0.74, 0.92);
+uniform vec3 cloud_light : source_color = vec3(0.93, 0.96, 1.0);
+uniform vec3 cloud_shade : source_color = vec3(0.62, 0.72, 0.9);
 uniform vec3 sun_color : source_color = vec3(1.0, 0.95, 0.8);
 uniform float coverage = 0.56;
 uniform float skyline = 0.16;
@@ -44,7 +44,7 @@ void sky() {
 		float depth = clamp(y / max(ridge, 0.001), 0.0, 1.0);
 		float lit = smoothstep(0.35, 0.55, depth + 0.25 * (fbm(vec2(az * 14.0, y * 30.0)) - 0.5));
 		vec3 cc = mix(cloud_shade, cloud_light, lit);
-		col = mix(col, cc, smoothstep(-0.02, 0.01, y) * 0.92);
+		col = mix(col, cc, smoothstep(-0.02, 0.01, y) * 0.86);
 	}
 	// flat puffs overhead
 	if (y > 0.04) {

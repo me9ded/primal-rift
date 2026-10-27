@@ -91,9 +91,9 @@ void fragment() {
 	float n = fbm((p + warp) * scale);
 	vec3 shade = color_b.rgb;
 	vec3 base = color_a.rgb;
-	vec3 sun = mix(color_a.rgb, vec3(1.0, 0.95, 0.6), 0.22);
+	vec3 sun = mix(color_a.rgb, vec3(0.94, 0.78, 0.42), 0.16);
 	vec3 c = mix(shade, base, smoothstep(0.32, 0.5, n));
-	c = mix(c, sun, smoothstep(0.6, 0.74, n) * 0.85);
+	c = mix(c, sun, smoothstep(0.6, 0.74, n) * 0.72);
 	float m = noise(p * 0.45);
 	c *= 0.93 + 0.1 * m;
 
@@ -140,7 +140,7 @@ void fragment() {
 		float s1 = near > 0.01 ? strokes(p, 2.2, 0.9) : 0.0;
 		float s2 = near > 0.01 ? strokes(p + 0.37, 3.4, 0.7) : 0.0;
 		c = mix(c, c * 0.78, s1 * near * 0.7);
-		c = mix(c, mix(c, sun * 1.12, 0.6), s2 * near * 0.55);
+		c = mix(c, mix(c, sun * 1.08, 0.5), s2 * near * 0.45);
 	}
 
 	// Path: ragged dirt band with a darker worn rim and pebbles.
@@ -153,8 +153,8 @@ void fragment() {
 		float dx = abs(wpos.x - wobble) + edge_noise;
 		path = 1.0 - smoothstep(path_width * 0.55, path_width * 0.75, dx);
 		float rim = smoothstep(path_width * 0.42, path_width * 0.62, dx) * path;
-		vec3 pc = color_path.rgb * (0.92 + 0.12 * fbm(p * 0.8));
-		pc = mix(pc, pc * 1.08, 1.0 - smoothstep(0.0, 0.3, dx / path_width));
+		vec3 pc = color_path.rgb * (0.9 + 0.1 * fbm(p * 0.8));
+		pc = mix(pc, pc * 1.04, 1.0 - smoothstep(0.0, 0.3, dx / path_width));
 		vec2 pg = floor(p * 2.2);
 		vec2 pr = fract(p * 2.2) - hash2(pg);
 		float pebble = (1.0 - smoothstep(0.05, 0.09, length(pr))) * step(0.72, hash(pg + 3.1)) * near;
