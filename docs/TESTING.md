@@ -1,5 +1,13 @@
 # Primal Rift: Testing
 
+## GitHub automation
+
+`.github/workflows/ci.yml` runs `scripts/test.sh` on pushes and pull requests targeting `main`. This runs the asset import, project validation, unit tests, battle smoke test, full game smoke test and controller smoke test using Godot 4.7.2.
+
+`.github/workflows/security.yml` runs OpenGrep on pushes, pull requests and weekly. It scans supported source and workflow files, saves a SARIF report as a workflow artifact, and fails the job when findings are reported. OpenGrep does not parse GDScript, so `.opengrep/rules/godot.yml` adds narrow text-pattern checks for OS command execution and dynamic expression evaluation; these checks are a baseline, not full GDScript security analysis.
+
+GitHub Dependabot alerts and security updates are enabled for this repository. `.github/dependabot.yml` also requests weekly version updates for GitHub Actions and the Python tools dependency in `requirements.txt`. GitHub's dependency graph does not currently cover Godot/GDScript or the Godot engine version, so those still need manual review. Because this repository is private and does not have GitHub Code Security enabled, the OpenGrep SARIF is retained as a workflow artifact rather than uploaded to the Security tab.
+
 ## Suites
 
 | Suite | Command | What it covers |
@@ -99,6 +107,16 @@ All 14 species were also rendered from 8 angles and poses with `tools/model_view
 | Per-screen frame rate | 53–60 FPS on most screens. Single-second dips to about 16 FPS can happen on the first frame of a new area while shaders compile |
 | Static memory | Peak 305 MB |
 | Video memory | Peak 345 MB |
+
+**Ground shader cost** (`tools/ground_profile.gd`, M2, Mobile renderer). The probe renders a full ground view with the real shader and with a flat shader that uses the same lighting, and reports the difference per 1280×720 view. Frames are drawn with `RenderingServer.force_draw(false)` plus 8 offscreen views, so vsync and macOS skipping a covered window can't hide the cost. Original shader against the optimised one, measured back to back:
+
+| Biome | Before | After |
+|---|---|---|
+| Basin | 1.97 ms | 1.00 ms |
+| Mesa | 2.29 ms | 1.42 ms |
+| Caldera | 3.35 ms | 2.32 ms |
+
+The cost scales with pixels: a full-screen window on a 2560×1664 display renders about 4× the pixels of 1280×720. Most of the saving needed no visual change: 2×2 instead of 3×3 cells for brush strokes (exact), and skipping the path and crack work where its contribution is zero. The rest came from fewer noise octaves in the large patch warp and in the Mesa masks, which shifts those patches slightly. Before and after renders of each biome were compared side by side. A first attempt also trimmed the Caldera hot-zone octaves, but that removed most of the glowing fissures, so the Caldera fields were kept at full detail.
 
 **Tour reliability.** macOS skips rendering for a window that is fully covered, minimised or behind a locked screen. The tour keeps its window on top, and if no frame is drawn for 10 s it prints `TOUR warning: no frame drawn` and skips that shot. Frame-rate readings of about 145 FPS mean the window isn't presenting, and should be ignored.
 

@@ -9,7 +9,7 @@ All characters, creatures, story, models, music and sound effects are original t
 ## Requirements
 
 - **Godot 4.7** (developed and tested with 4.7.2 stable). On macOS: `brew install --cask godot`.
-- Python 3 with numpy, only if you want to regenerate the models (`scripts/forge.sh`) or the audio. The generated files are already in the repo.
+- Python 3 with the packages in `requirements.txt`, only if you want to regenerate the models (`scripts/forge.sh`) or the audio. Install them with `python3 -m pip install -r requirements.txt`. The generated files are already in the repo.
 
 ## Launch
 

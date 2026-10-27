@@ -1,0 +1,20 @@
+rules:
+  - id: godot-shell-command-execution
+    message: Review OS.execute calls for command injection if any argument can contain user-controlled data.
+    severity: WARNING
+    languages: [generic]
+    paths:
+      include:
+        - src/**/*.gd
+        - tools/**/*.gd
+    pattern-regex: '\bOS\s*\.\s*execute\s*\('
+
+  - id: godot-dynamic-expression-evaluation
+    message: Review Expression.parse/execute calls; do not evaluate untrusted input as GDScript.
+    severity: WARNING
+    languages: [generic]
+    paths:
+      include:
+        - src/**/*.gd
+        - tools/**/*.gd
+    pattern-regex: '\bExpression\s*\.\s*(parse|execute)\s*\('
