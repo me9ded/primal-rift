@@ -79,7 +79,7 @@ Each region has a floor plane, four boundary walls, and one static body holding 
 
 `Profile.to_dict()` → `SaveSystem.save()` writes `savegame.json.tmp`, reads it back and parses it, moves the old save to `.bak`, then renames the temp file into place.
 
-On load, `SaveSystem.read_save()` tries the main file and then the backup, running `Profile.load_dict` as a validator. Unknown species, duplicate uids and bad team entries are repaired or dropped. An unsupported version is rejected and never loaded half-way.
+On load, `SaveSystem.read_save()` tries the main file and then the backup, running `Profile.load_dict` as a validator. Unknown species, duplicate uids and bad team entries are repaired or dropped. An unsupported version is rejected and never loaded half-way. Fields added later (for example `relics`) are optional: a save written before they existed loads with them empty, so no version bump or migration is needed for additive fields.
 
 `SAVE_VERSION` is 1. A future format change bumps it and adds a migration in `Profile.load_dict`.
 

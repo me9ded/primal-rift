@@ -2,7 +2,7 @@ extends SceneTree
 ## Controller-only smoke test through the real main scene, headless. Every
 ## step uses simulated Xbox controller events through the InputMap (no
 ## mouse, no keyboard): title menu -> new game -> dialogue -> starter ->
-## field shortcuts and every modal screen -> settings -> a battle (card
+## field shortcuts and every modal screen (including the map) -> settings -> a battle (card
 ## focus, play, in-battle pause, run) -> device switching -> controller
 ## disconnect pauses the game. Uses its own save file.
 ## Usage: godot --headless --path . -s res://tests/smoke_pad.gd
@@ -163,6 +163,7 @@ func _run() -> void:
 	await _screen_round_trip(JOY_BUTTON_BACK, "Collection")
 	await _screen_round_trip(JOY_BUTTON_RIGHT_SHOULDER, "Fossils")
 	await _screen_round_trip(JOY_BUTTON_DPAD_UP, "Journal")
+	await _screen_round_trip(JOY_BUTTON_DPAD_DOWN, "Map")
 	await _screen_round_trip(JOY_BUTTON_START, "Pause menu")
 	# Settings through the pause menu: Menu, D-pad down to Settings, A
 	await _button(JOY_BUTTON_START)

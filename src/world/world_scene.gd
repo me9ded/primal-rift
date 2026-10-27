@@ -38,6 +38,8 @@ var obstacles: Array = []  # [Vector2 centre, radius]
 var interactables: Array = []  # dicts: pos, radius, prompt, hold, action, id
 var npc_nodes := {}
 var site_nodes := {}
+var relic_nodes := {}
+var far_labels: Array = []  # world signs and name tags, scaled with distance
 var wild_root: Node3D
 var wilds: Array = []
 var beacon: Node3D
@@ -102,6 +104,8 @@ func _keep_clear() -> Array:
 		keep.append([Vector2(n.pos[0], n.pos[1]), 6.0])
 	for s in region.get("fossil_sites", []):
 		keep.append([Vector2(s.pos[0], s.pos[1]), 4.0])
+	for r in region.get("relics", []):
+		keep.append([Vector2(r.pos[0], r.pos[1]), 3.0])
 	for o in region.get("objects", []):
 		keep.append([Vector2(o.pos[0], o.pos[1]), 7.0])
 	if region_id == "hub":
@@ -194,6 +198,35 @@ func dig(site_id: String) -> void:
 	refresh()
 
 
+func collect_relic(relic_id: String) -> void:
+	var r := Campaign.collect_relic(Game.profile, region_id, relic_id)
+	if not r.ok:
+		Game.notify(r.reason, "warn")
+		return
+	_remove_interactable("relic:" + relic_id)
+	var node: Node3D = relic_nodes.get(relic_id)
+	var pos: Vector3 = node.global_position if node else player.global_position
+	if node:
+		node.queue_free()
+		relic_nodes.erase(relic_id)
+	Game.rumble(0.3, 0.1, 0.2)
+	Audio.sfx("fossil_found")
+	Vfx.burst(self, pos + Vector3.UP * 0.5, "flame", 0.8)
+	var c := Campaign.relic_count(Game.profile, region_id)
+	Game.notify("Amber relic %d/%d  ·  %s  ·  +%d XP to the team" % [c[0], c[1], _fragment_text(r.fragments), r.xp], "reward")
+	if r.set_complete:
+		Game.notify("All relics in %s found!  %s  ·  +%d XP" % [region.get("name", region_id), _fragment_text(r.bonus.fragments), r.bonus.xp], "reward")
+	Game.save_game(true)
+	refresh()
+
+
+func _fragment_text(frags: Dictionary) -> String:
+	var parts: Array = []
+	for sp in frags:
+		parts.append("%d %s fragment%s" % [int(frags[sp]), DataDB.get_species(sp).get("name", sp), "s" if int(frags[sp]) > 1 else ""])
+	return ", ".join(parts)
+
+
 func _label3d(text: String, pos: Vector3, size: int = 48, color: Color = Color.WHITE) -> Label3D:
 	return RegionBuilder.new(self).label3d(text, pos, size, color)
 
@@ -208,7 +241,7 @@ func _build_npcs() -> void:
 		var face := Vector3(sp[0], 0, sp[1]) - pos
 		h.rotation.y = atan2(-face.x, -face.z)
 		obstacles.append([Vector2(pos.x, pos.z), 0.6])
-		var name := _label3d(String(n.name), pos + Vector3(0, 2.5, 0), 34, UI.TEXT)
+		var name := _label3d(String(n.name), pos + Vector3(0, 2.5, 0), 40, UI.TEXT)
 		var marker := _label3d("", pos + Vector3(0, 3.2, 0), 72, UI.AMBER)
 		var trainer_id: String = n.get("trainer", "")
 		if trainer_id != "":
@@ -223,8 +256,25 @@ func _build_npcs() -> void:
 				d.rotation.y = h.rotation.y
 				add_child(d)
 				obstacles.append([Vector2(d.position.x, d.position.z), 1.2])
-		npc_nodes[n.id] = {"node": h, "marker": marker, "data": n}
+		npc_nodes[n.id] = {"node": h, "marker": marker, "label": name, "data": n}
 		add_interactable("npc:" + n.id, pos, "E  Talk to %s" % String(n.name).split(",")[0], 0.0, func(): _talk(n.id), 3.0)
+
+
+## World-space signs and name tags shrink to unreadable specks at range;
+## grow them with camera distance (up to 2x) so they stay legible across a
+## region. Quest markers stay above their (scaled) name tag.
+func _scale_npc_labels() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var from := cam.global_position
+	for l in far_labels:
+		if is_instance_valid(l):
+			l.scale = Vector3.ONE * clampf(from.distance_to(l.position) / 12.0, 1.0, 2.0)
+	for id in npc_nodes:
+		var e: Dictionary = npc_nodes[id]
+		var label: Label3D = e.label
+		e.marker.position.y = 2.5 + 0.7 * label.scale.y * (1.5 if "\n" in label.text else 1.0)
 
 
 func _talk(npc_id: String) -> void:
@@ -378,6 +428,7 @@ func _process(delta: float) -> void:
 		# The additive pillar must never fill the camera's view.
 		var near := Vector2(player.global_position.x - beacon.global_position.x, player.global_position.z - beacon.global_position.z).length() < 12.0
 		beacon.get_child(0).visible = not near
+	_scale_npc_labels()
 	for t in _respawns.duplicate():
 		if Time.get_ticks_msec() > t:
 			_respawns.erase(t)
@@ -434,6 +485,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		Game.main.open_screen("fossils")
 	elif event.is_action_pressed("menu_quests"):
 		Game.main.open_screen("journal")
+	elif event.is_action_pressed("menu_map"):
+		Game.main.open_screen("map")
 
 
 ## Re-read the profile: HUD, NPC markers, guidance beacon, companion.
@@ -457,7 +510,9 @@ func _update_beacon() -> void:
 				var tid: String = o.target
 				var tregion: String = DataDB.trainer(tid).get("region", "")
 				if tregion == region_id and npc_nodes.has(tid):
-					target = npc_nodes[tid].node.global_position
+					# local positions: refresh() can run while the world is
+					# detached from the tree during a battle
+					target = npc_nodes[tid].node.position
 				elif region_id == "hub":
 					for ob in region.get("objects", []):
 						if ob.get("target", "") == tregion:
@@ -484,7 +539,7 @@ func _update_beacon() -> void:
 		mi.position.y = 20.0
 		beacon.add_child(mi)
 	beacon.visible = true
-	beacon.global_position = target
+	beacon.position = target
 
 
 # ------------------------------------------------------------- cinematics

@@ -16,6 +16,7 @@ var fossils := FossilInventory.new()
 var quests := QuestLog.new()
 var flags: Dictionary = {}
 var dug_sites: Dictionary = {}  # site id -> true
+var relics: Dictionary = {}  # amber relic id -> true
 var seen_species: Dictionary = {}
 var region := "hub"
 var position := Vector3.ZERO
@@ -107,7 +108,7 @@ func to_dict() -> Dictionary:
 	return {
 		"version": SAVE_VERSION,
 		"roster": r, "team": team.duplicate(), "fossils": fossils.to_dict(), "quests": quests.to_dict(),
-		"flags": flags.keys(), "dug_sites": dug_sites.keys(), "seen": seen_species.keys(),
+		"flags": flags.keys(), "dug_sites": dug_sites.keys(), "relics": relics.keys(), "seen": seen_species.keys(),
 		"region": region, "position": [position.x, position.y, position.z], "has_position": has_position,
 		"stats": stats.duplicate(), "next_uid": next_uid, "play_time": play_time,
 	}
@@ -148,6 +149,9 @@ func load_dict(d) -> String:
 	dug_sites = {}
 	for s in _as_array(d.get("dug_sites", [])):
 		dug_sites[String(s)] = true
+	relics = {}
+	for s in _as_array(d.get("relics", [])):
+		relics[String(s)] = true
 	seen_species = {}
 	for s in _as_array(d.get("seen", [])):
 		seen_species[String(s)] = true

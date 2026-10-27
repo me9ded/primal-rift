@@ -210,9 +210,14 @@ func _cam_attack_shot(side: String, dur: float = 0.35, close: bool = false) -> v
 	var me: Vector3 = slots[side]
 	var other: Vector3 = slots["b" if side == "a" else "a"]
 	var dir := (other - me).normalized()
-	var back := 3.6 if not close else 2.6
-	var pos := me - dir * back + Vector3(0, 2.4 if not close else 1.7, 3.2 if not close else 2.4)
-	var look := other.lerp(me, 0.35) + Vector3.UP * 1.1
+	# Pull back for bigger attackers so the near dinosaur frames the shot
+	# from a corner instead of filling it.
+	var r = rigs.get(side)
+	var h: float = r.height if r else 1.5
+	var k := 0.75 if close else 1.0
+	var back := (2.4 + h * 0.9) * k
+	var pos := me - dir * back + Vector3(0, (1.6 + h * 0.5) * k, (2.2 + h * 0.9) * k)
+	var look := other.lerp(me, 0.35) + Vector3.UP * (0.6 + h * 0.3)
 	var xf := Transform3D(Basis(), pos).looking_at(look, Vector3.UP)
 	_cam_to(xf, dur)
 
@@ -423,7 +428,7 @@ func _play_event(ev: Dictionary) -> void:
 				var bracer := res.substr(0, 1)
 				rigs[bracer].brace()
 				Audio.sfx("brace", -3.0)
-			ui.banner(title, String(ev.text), color, 0.9)
+			ui.banner(title, String(ev.text), color, 0.9, true)
 			await _wait(0.9)
 			ui.clear_reveal()
 		"interrupted":
@@ -476,7 +481,7 @@ func _play_event(ev: Dictionary) -> void:
 			rigs[ev.side].defeat()
 			shake(0.6)
 			Vfx.dust(self, rigs[ev.side].global_position, 1.5)
-			ui.banner("KNOCKED OUT", String(ev.text), UI.BAD, 0.9)
+			ui.banner("KNOCKED OUT", String(ev.text), UI.BAD, 0.9, true)
 			await _wait(1.3)
 		"switch_in":
 			ui.add_log("")
@@ -485,7 +490,7 @@ func _play_event(ev: Dictionary) -> void:
 			_cam_focus(ev.side, 0.5)
 			rigs[ev.side].enter()
 			Vfx.burst(self, slots[ev.side] + Vector3.UP, "rift", 1.2)
-			ui.banner(String(ev.text).to_upper(), "", UI.TEXT, 0.8)
+			ui.banner(String(ev.text).to_upper(), "", UI.TEXT, 0.8, true)
 			_refresh_plates()
 			await _wait(0.6)
 			rigs[ev.side].roar()
@@ -578,7 +583,7 @@ func _play_attack(ev: Dictionary) -> void:
 		var mode: String = ev.get("mode", "full")
 		var mode_note: String = {"clash": "Clash: reduced force", "braced": "Braced: damage blocked", "guard_broken": "Guard Break bonus"}.get(mode, "")
 		var detail := " · ".join(notes + ([mode_note] if mode_note != "" else []))
-		ui.banner(sub, detail, UI.AMBER if rel2 == "strong" else Color("a8b4cc"), 0.8)
+		ui.banner(sub, detail, UI.AMBER if rel2 == "strong" else Color("a8b4cc"), 0.8, true)
 	await _wait(0.55)
 	_floor_glow("")
 	_cam_home_shot(0.45)

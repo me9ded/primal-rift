@@ -172,6 +172,10 @@ Fourteen original species. Each has an element, a rarity, base stats, three stan
 
 Every side quest rewards fragments and team XP.
 
+**Amber relics (exploration rewards):** each field region hides four amber relics off the main paths, near its edges. They have no beacon and are not shown on the map until found. Each relic gives one fossil fragment of a regional species and team XP (Basin 40, Mesa 70, Caldera 110). Finding all four in a region adds a set bonus: Basin a Verdantitan fragment + 150 XP, Mesa a Skyrend fragment + 250 XP, Caldera a Thornfrill fragment + 400 XP. Progress shows on the HUD region plate and in the Journal.
+
+**Map (M / D-pad down):** a top-down plan of the current area showing your position and heading, people, fossil sites (open, rare, excavated), gates, wild dinosaurs, the main objective and the relics already found.
+
 **Guidance:** NPC markers show "?" for a new quest and "!" for an available challenge. A golden light pillar marks the current main objective (the boss in its region, or the right gate at the Station). The HUD tracker lists active quests and objective progress.
 
 **Bosses:** Juno (tactical, 2 dinosaurs), Brask (defensive, 3), Hale (boss AI with phase 2, 3 including Pyrothrax). The final victory sets `game_complete`, plays the ending and credits, then returns you to the Station for the post-game.

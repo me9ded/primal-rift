@@ -66,6 +66,54 @@ static func dig_site(profile, region_id: String, site_id: String) -> Dictionary:
 	return {"ok": true, "reason": "", "drops": drops.duplicate(), "rare": site.get("rare", false), "quests": done, "quest_rewards": rewards}
 
 
+static func find_relic(region_id: String, relic_id: String) -> Dictionary:
+	for r in DataDB.region(region_id).get("relics", []):
+		if r.id == relic_id:
+			return r
+	return {}
+
+
+## [found, total] amber relics in a region.
+static func relic_count(profile, region_id: String) -> Array:
+	var all: Array = DataDB.region(region_id).get("relics", [])
+	var found := 0
+	for r in all:
+		if profile.relics.has(r.id):
+			found += 1
+	return [found, all.size()]
+
+
+## Picks up a hidden amber relic: its fragments and team XP, plus the
+## region's set bonus when it is the last one there.
+static func collect_relic(profile, region_id: String, relic_id: String) -> Dictionary:
+	var relic := find_relic(region_id, relic_id)
+	if relic.is_empty():
+		return {"ok": false, "reason": "Nothing here."}
+	if profile.relics.has(relic_id):
+		return {"ok": false, "reason": "Already collected."}
+	profile.relics[relic_id] = true
+	var out := {"ok": true, "reason": "", "fragments": {}, "xp": int(relic.get("xp", 0)), "set_complete": false, "bonus": {}}
+	_grant(profile, relic.get("fragments", {}), out.xp, out.fragments)
+	var c := relic_count(profile, region_id)
+	if c[0] == c[1]:
+		var bonus: Dictionary = DataDB.region(region_id).get("relic_bonus", {})
+		out.set_complete = true
+		out.bonus = {"fragments": {}, "xp": int(bonus.get("xp", 0))}
+		_grant(profile, bonus.get("fragments", {}), out.bonus.xp, out.bonus.fragments)
+		profile.set_flag("relics_complete:" + region_id)
+	return out
+
+
+static func _grant(profile, fragments: Dictionary, xp: int, into: Dictionary) -> void:
+	for sp in fragments:
+		profile.fossils.add(sp, int(fragments[sp]))
+		profile.seen_species[sp] = true
+		into[sp] = int(into.get(sp, 0)) + int(fragments[sp])
+	if xp > 0:
+		for inst in profile.team_instances():
+			Progression.add_xp(inst, xp)
+
+
 ## Applies everything a finished battle gives the player. `model` is the
 ## finished BattleModel; `team` the player's DinoInstances that took part.
 static func apply_battle_result(profile, model, team: Array, rng: RandomNumberGenerator) -> Dictionary:

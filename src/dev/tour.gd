@@ -3,6 +3,8 @@ extends Node
 ## main.gd and saves screenshots. Needs a display (not --headless):
 ##   godot --path . -- --tour=/absolute/output/dir
 ## Uses a separate save file so it never touches the player's save.
+## macOS skips drawing for a fully covered window, so the tour keeps its
+## window on top and warns (instead of hanging) if frames stop arriving.
 
 var out_dir := ""
 var main: Node
@@ -14,6 +16,7 @@ func _ready() -> void:
 	Game.save_path = "user://tour_save.json"
 	load("res://src/core/save_system.gd").delete(Game.save_path)
 	DirAccess.make_dir_recursive_absolute(out_dir)
+	get_window().always_on_top = true
 	_run.call_deferred()
 
 
@@ -24,7 +27,16 @@ func _wait(t: float) -> void:
 func _shot(name: String) -> void:
 	print("TOUR fps %s: %d (static memory %.0f MB, video %.0f MB)" % [name, Engine.get_frames_per_second(),
 		Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
-	await RenderingServer.frame_post_draw
+	var drawn := [false]
+	var on_draw := func(): drawn[0] = true
+	RenderingServer.frame_post_draw.connect(on_draw, CONNECT_ONE_SHOT)
+	var t0 := Time.get_ticks_msec()
+	while not drawn[0]:
+		await get_tree().process_frame
+		if Time.get_ticks_msec() - t0 > 10000:
+			RenderingServer.frame_post_draw.disconnect(on_draw)
+			print("TOUR warning: no frame drawn for 10 s (window covered or screen locked?); %s skipped" % name)
+			return
 	var img := get_viewport().get_texture().get_image()
 	_n += 1
 	var path := out_dir.path_join("%02d_%s.png" % [_n, name])
@@ -116,6 +128,20 @@ func _run() -> void:
 	w.dig("b1")
 	await _wait(1.0)
 	await _shot("basin_dig_toast")
+	w.player.global_position = Vector3(-50, 0.1, 16.5)
+	w.player.model.rotation.y = 0.0
+	w.player._yaw = 0.0
+	w.companion.place_near(w.player.global_position + Vector3(3, 0, 2))
+	await _wait(1.0)
+	await _shot("basin_relic")
+	w.collect_relic("rb1")
+	await _wait(0.8)
+	await _shot("basin_relic_toast")
+	main.open_screen("map")
+	await _wait(0.6)
+	await _shot("basin_map")
+	main.screen.close()
+	await _wait(0.3)
 	# Battle
 	main.start_battle({"kind": "wild", "personality": "wild", "region": "verdant_basin",
 		"enemy_team": [["tidecrest", 5]], "enemy_name": "Wild Tidecrest", "seed": 42}, w)

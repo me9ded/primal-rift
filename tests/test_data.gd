@@ -138,3 +138,32 @@ func test_dialogue_actions_reference_valid_targets() -> void:
 						assert_false(DataDB.trainer(parts[1]).is_empty(), "%s battle target %s" % [npc, parts[1]])
 					"start_quest":
 						assert_false(DataDB.quest(parts[1]).is_empty(), "%s quest %s" % [npc, parts[1]])
+
+
+func test_amber_relics_are_reachable_and_valid() -> void:
+	var ids := {}
+	for rid in DataDB.campaign.regions:
+		var reg: Dictionary = DataDB.region(rid)
+		var relics: Array = reg.get("relics", [])
+		if relics.is_empty():
+			continue
+		assert_true(reg.has("relic_bonus"), "%s has a relic set bonus" % rid)
+		for sp in reg.get("relic_bonus", {}).get("fragments", {}):
+			assert_false(DataDB.get_species(sp).is_empty(), "bonus species %s" % sp)
+		var blockers: Array = []
+		for s in reg.get("fossil_sites", []):
+			blockers.append([Vector2(s.pos[0], s.pos[1]), 4.0])
+		for n in reg.get("npcs", []):
+			blockers.append([Vector2(n.pos[0], n.pos[1]), 4.0])
+		for k in ["spawn", "exit", "rift"]:
+			if reg.has(k):
+				blockers.append([Vector2(reg[k][0], reg[k][1]), 8.0])
+		for r in relics:
+			assert_false(ids.has(r.id), "relic id %s is unique" % r.id)
+			ids[r.id] = true
+			var p := Vector2(r.pos[0], r.pos[1])
+			assert_true(absf(p.x) <= float(reg.half_size) - 6.0 and absf(p.y) <= float(reg.half_size) - 6.0, "relic %s is inside the playable area" % r.id)
+			for b in blockers:
+				assert_true(p.distance_to(b[0]) > b[1], "relic %s is clear of %s" % [r.id, b[0]])
+			for sp in r.get("fragments", {}):
+				assert_false(DataDB.get_species(sp).is_empty(), "relic %s species %s" % [r.id, sp])

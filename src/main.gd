@@ -22,6 +22,7 @@ const SCREENS := {
 	"collection": preload("res://src/ui/collection_screen.gd"),
 	"fossils": preload("res://src/ui/fossil_screen.gd"),
 	"journal": preload("res://src/ui/journal_screen.gd"),
+	"map": preload("res://src/ui/map_screen.gd"),
 	"settings": preload("res://src/ui/settings_screen.gd"),
 	"credits": preload("res://src/ui/credits_screen.gd"),
 }

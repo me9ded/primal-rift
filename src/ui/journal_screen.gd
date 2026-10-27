@@ -1,5 +1,8 @@
 extends "res://src/ui/screen.gd"
-## Quest journal: active and completed quests plus career statistics.
+## Quest journal: active and completed quests, amber relics found per
+## region, and career statistics.
+
+const Campaign = preload("res://src/core/campaign.gd")
 
 
 func _init() -> void:
@@ -25,6 +28,19 @@ func _build(b: VBoxContainer) -> void:
 			col.add_child(_quest_panel(qid, true))
 	if not any:
 		col.add_child(UI.label("Nothing yet.", 15, UI.MUTED))
+	col.add_child(UI.label("AMBER RELICS", 15, UI.MUTED, true))
+	for rid in DataDB.campaign.regions:
+		var c := Campaign.relic_count(p, rid)
+		if c[1] == 0:
+			continue
+		var name: String = DataDB.region(rid).get("name", rid)
+		var line := "%s   %d/%d" % [name, c[0], c[1]]
+		if c[0] == c[1]:
+			line += "   ✓ set bonus claimed"
+		elif not Campaign.region_unlocked(p, rid):
+			line += "   (region not yet open)"
+		col.add_child(UI.label(line, 15, UI.GOOD if c[0] == c[1] else UI.TEXT))
+	col.add_child(UI.wrap(UI.label("Relics are hidden off the beaten path. Each one gives fossil fragments and team XP; finding every relic in a region adds a rare fragment.", 13, UI.MUTED)))
 	var s: Dictionary = p.stats
 	b.add_child(UI.label("Battles won %d · lost %d · wild dinosaurs defeated %d · revivals %d · play time %s" % [
 		int(s.battles_won), int(s.battles_lost), int(s.wilds_defeated), int(s.revivals), Game.format_time(p.play_time)], 14, UI.MUTED))

@@ -38,10 +38,10 @@
 ## Known issues and limitations
 
 - **Generated, not artist-made, art.** Every model is a stylised sculpt from the forge, not hand-modelled, textured or keyframed by an artist (see ASSETS.md). The audio is synthesised and functional, not studio quality.
-- **Gamepad prompts are untested with hardware.** Xbox button glyphs appear when a controller is connected, but no controller was connected during testing.
+- **Controller feel is only partly hand-tested.** Every screen is reachable and usable with an Xbox controller (simulated end-to-end in `tests/smoke_pad.gd`), and a physical Xbox Series X controller was read correctly (RB, LB and stick rest drift checked by pressing buttons). A full play session on the physical controller has not been done. Controls cannot be rebound yet.
 - **No exported build.** Export templates were not installed, so the export presets have never been run. Windows, Linux and gamepad are untested.
 - **Full heal between battles.** Dinosaurs recover fully after every battle. That keeps encounters simple but removes attrition as a resource.
-- **No pause menu inside battles.** Esc does nothing during a battle. Closing the window mid-battle saves progress up to the start of that battle; the unfinished battle is discarded.
+- **Battles cannot be saved mid-fight.** The in-battle pause menu offers Resume, Settings and Quit to Title. Quitting (or closing the window) mid-battle keeps progress up to the start of that battle; the unfinished battle is discarded.
 - **Status chips have no tooltips.** Status effects are explained in the battle log and GAME_DESIGN.md, but hovering a chip shows nothing.
 - **Toasts can overlap modal screens.** A toast such as "Progress saved" may briefly draw over an open menu.
 - **Exit-time warnings.** Quitting while a battle or region is loaded prints Godot's "ObjectDB instances leaked" / "resources still in use" warnings on shutdown. They don't affect saves.
@@ -56,7 +56,7 @@ The art direction set six criteria to check in the running game before scaling u
 |---|---|
 | Anime-inspired, not photorealistic | Met: cel bands, outlines, large expressive eyes, gradient anime skies |
 | Vivid colours and readable silhouettes | Met: each of the 14 species has its own palette and family silhouette (sail, plates, frill, dome, wings, club) |
-| Polished prehistoric environments | Met for all four areas, each with its own prop set. Ground surfaces are flat-shaded colour without texture detail |
+| Polished prehistoric environments | Met for all four areas, each with its own prop set. Ground surfaces use a painted terrain shader per biome (grass strokes, cracked earth and sand ripples, ash with ember-lit fissures) |
 | Cards and effects carry the arcade identity | Met: element-framed cards with rendered art, wind-ups, impact flashes, signature-move cameras |
 | No doodle or placeholder look | Met: the primitive dinosaur builder was removed. The primitive person fallback is never reached, because a test requires a forged model for every character |
 | Consistent across gameplay, menus and collection | Met: the same models render the portraits, card art, menus and world |

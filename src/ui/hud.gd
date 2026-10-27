@@ -6,6 +6,7 @@ extends Control
 const UI = preload("res://src/ui/ui_kit.gd")
 const DataDB = preload("res://src/core/data_db.gd")
 const Stats = preload("res://src/core/stats.gd")
+const Campaign = preload("res://src/core/campaign.gd")
 
 var _region: Label
 var _region_sub: Label
@@ -18,6 +19,8 @@ var _prompt_bar: ProgressBar
 var _hint: VBoxContainer
 var _title_card: Control
 var _prompt_text := ""
+var _region_id := ""
+var _region_base := ""
 
 
 func _ready() -> void:
@@ -114,10 +117,10 @@ func _build_hints() -> void:
 	var rows: Array
 	if UI.pad_prompts():
 		rows = [[["LS", "", "Move"], ["RS", "", "Camera"], ["LB", "", "Sprint"], ["A", "", "Interact"]],
-			[["Y", "", "Team"], ["View", "", "Collection"], ["RB", "", "Fossils"], ["D-pad ↑", "", "Journal"], ["Menu", "", "Pause"]]]
+			[["Y", "", "Team"], ["View", "", "Collection"], ["RB", "", "Fossils"], ["D-pad ↑", "", "Journal"], ["D-pad ↓", "", "Map"], ["Menu", "", "Pause"]]]
 	else:
 		rows = [[["", "WASD", "Move"], ["", "J L", "Camera"], ["", "Shift", "Sprint"], ["", "E", "Interact"]],
-			[["", "T", "Team"], ["", "C", "Collection"], ["", "F", "Fossils"], ["", "Q", "Journal"], ["", "Esc", "Pause"]]]
+			[["", "T", "Team"], ["", "C", "Collection"], ["", "F", "Fossils"], ["", "Q", "Journal"], ["", "M", "Map"], ["", "Esc", "Pause"]]]
 	for r in rows:
 		var row := UI.prompt_row(r, 22, 12)
 		row.alignment = BoxContainer.ALIGNMENT_END
@@ -127,11 +130,13 @@ func _build_hints() -> void:
 
 func set_region(region_id: String) -> void:
 	var r := DataDB.region(region_id)
+	_region_id = region_id
 	_region.text = String(r.get("name", region_id)).to_upper()
 	if r.has("level_range"):
-		_region_sub.text = "Wild dinosaurs Lv %d–%d" % [int(r.level_range[0]), int(r.level_range[1])]
+		_region_base = "Wild dinosaurs Lv %d–%d" % [int(r.level_range[0]), int(r.level_range[1])]
 	else:
-		_region_sub.text = "Safe zone · Revival Chamber · Team Terminal"
+		_region_base = "Safe zone · Revival Chamber · Team Terminal"
+	_region_sub.text = _region_base
 	_show_title_card(String(r.get("name", region_id)))
 
 
@@ -162,6 +167,8 @@ func _show_title_card(text: String) -> void:
 
 
 func refresh(profile) -> void:
+	var rc := Campaign.relic_count(profile, _region_id)
+	_region_sub.text = _region_base + ("  ·  Amber relics %d/%d" % rc if rc[1] > 0 else "")
 	for ch in _quest_box.get_children():
 		ch.queue_free()
 	var ids: Array = profile.quests.active_ids()

@@ -54,6 +54,7 @@ func label3d(text: String, pos: Vector3, size: int = 48, color: Color = Color.WH
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.position = pos
 	w.add_child(l)
+	w.far_labels.append(l)
 	return l
 
 
@@ -279,6 +280,36 @@ func build_field() -> void:
 			Game.main.travel("hub", w.region_id), 3.4)
 	for s in w.region.get("fossil_sites", []):
 		_build_site(s)
+	for r in w.region.get("relics", []):
+		if not Game.profile.relics.has(r.id):
+			_build_relic(r)
+
+
+## Hidden amber relic: a small honey-coloured crystal tucked among the
+## scenery, with a faint pulse and no beacon, found by exploring.
+func _build_relic(r: Dictionary) -> void:
+	var pos := Vector3(r.pos[0], 0, r.pos[1])
+	var root := Node3D.new()
+	root.position = pos
+	w.add_child(root)
+	var amber := Color("ffb347")
+	var crys := MeshInstance3D.new()
+	if PropKit.has("crystal_cluster"):
+		crys.mesh = PropKit.mesh("crystal_cluster")
+		crys.material_override = PropKit.crystal_material(amber, 2.2)
+		crys.scale = Vector3.ONE * 0.7
+	else:
+		crys.mesh = EnvKit.crystal_mesh()
+		crys.material_override = EnvKit.toon(amber, 1.5)
+		crys.scale = Vector3.ONE * 0.35
+	crys.rotation.y = float(hash(r.id) % 628) * 0.01
+	root.add_child(crys)
+	var tw := crys.create_tween().set_loops()
+	tw.tween_property(crys, "position:y", 0.45, 1.1).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(crys, "position:y", 0.25, 1.1).set_trans(Tween.TRANS_SINE)
+	crys.position.y = 0.25
+	w.relic_nodes[r.id] = root
+	w.add_interactable("relic:" + r.id, pos, "E  Pick up amber relic", 0.0, func(): w.collect_relic(r.id), 2.4)
 
 
 func _pool(colors: Array, pos: Vector3, size: Vector2, emissive: float) -> void:

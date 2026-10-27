@@ -26,7 +26,7 @@ const ACTIONS := {
 	"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 	"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 	"sprint": [KEY_SHIFT], "interact": [KEY_E, KEY_ENTER], "pause": [KEY_ESCAPE, KEY_P],
-	"menu_team": [KEY_T], "menu_collection": [KEY_C], "menu_fossils": [KEY_F], "menu_quests": [KEY_Q],
+	"menu_team": [KEY_T], "menu_collection": [KEY_C], "menu_fossils": [KEY_F], "menu_quests": [KEY_Q], "menu_map": [KEY_M],
 	"card_1": [KEY_1], "card_2": [KEY_2], "card_3": [KEY_3], "card_4": [KEY_4],
 	"card_5": [KEY_5], "card_6": [KEY_6], "card_7": [KEY_7], "card_8": [KEY_8],
 	"camera_left": [KEY_J], "camera_right": [KEY_L], "camera_up": [KEY_I], "camera_down": [KEY_K],
@@ -37,7 +37,7 @@ const ACTIONS := {
 const PAD_BUTTONS := {
 	"interact": [JOY_BUTTON_A], "pause": [JOY_BUTTON_START], "sprint": [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_LEFT_STICK],
 	"menu_team": [JOY_BUTTON_Y], "menu_collection": [JOY_BUTTON_BACK], "menu_fossils": [JOY_BUTTON_RIGHT_SHOULDER],
-	"menu_quests": [JOY_BUTTON_DPAD_UP], "battle_run": [JOY_BUTTON_X], "camera_reset": [JOY_BUTTON_RIGHT_STICK],
+	"menu_quests": [JOY_BUTTON_DPAD_UP], "menu_map": [JOY_BUTTON_DPAD_DOWN], "battle_run": [JOY_BUTTON_X], "camera_reset": [JOY_BUTTON_RIGHT_STICK],
 }
 const PAD_AXES := {
 	"move_left": [JOY_AXIS_LEFT_X, -1.0], "move_right": [JOY_AXIS_LEFT_X, 1.0],

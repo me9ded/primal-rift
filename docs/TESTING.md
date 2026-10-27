@@ -29,7 +29,7 @@
 | `test_progression.gd` | 8 | XP curve, level-ups, move unlocks, XP sharing |
 | `test_save.gd` | 9 | Round trip, backup on second save, corrupt main file falls back to backup, both corrupt reports an error without crashing, missing file, bad version rejected, repair of bad entries, non-dictionary rejected, settings round trip |
 
-### Full game smoke test (45 checks)
+### Full game smoke test (48 checks)
 
 The test starts from the title menu and covers:
 
@@ -43,10 +43,22 @@ The test starts from the title menu and covers:
   - **1** plays the first card in a trainer battle, and a second press during the animation is ignored.
 - **Gamepad events through the input map** (simulated, not from hardware): the left stick moves the player and **A** next to Ranger Sol opens dialogue.
 - **Digging:** digging a site adds fragments.
+- **Amber relic:** standing next to a relic offers the pickup. **E** collects it, removes it from the world and gives team XP.
 - **Trainer battle:** plays to the end and the result is recorded.
 - **Revival:** revival at the chamber consumes the fragments and returns control afterwards; modal screens pause and unpause the game.
 - **Ending:** the ending dialogue leads to the credits, then back to the Station, and the post-game fossil sites appear.
 - **Persistence:** saves, clears the in-memory profile, then uses **Continue** and checks that the roster, fragments, flags, dug sites and region are restored.
+
+### Controller smoke test (`tests/smoke_pad.gd`)
+
+Plays through the real main scene using only simulated Xbox controller events (no keyboard or mouse):
+
+- Title menu has focus; **A** starts a new game; **A** advances dialogue; **D-pad** and **A** pick a starter; control returns after the revival.
+- Left stick moves the player, right stick turns the camera, input inside the dead zone is ignored, **R3** recentres.
+- **Y**, **View**, **RB**, **D-pad up** and **Menu** open Team, Collection, Fossils, Journal and Pause. Each has focus, keeps it while navigating, scrolls with the right stick where it overflows, and closes with **B** and unpauses.
+- Settings through the pause menu: the D-pad reaches it, adjusts a slider, and **B** leaves.
+- Battle: a card has focus, the D-pad changes card, **Menu** opens the battle pause and **B** resumes, **A** plays a card and the round resolves, **X** runs.
+- A key press switches prompts back to the keyboard; a controller disconnect opens the pause menu.
 
 ## Last run (2026-10-27, macOS 27, Apple M2 MacBook Air 8 GB, Godot 4.7.2 stable)
 
@@ -54,20 +66,22 @@ Everything below was actually executed on this machine. Output is from `scripts/
 
 ```
 == Validate project
-Validated 78 files, 0 problems
+Validated 80 files, 0 problems
 == Unit tests
-102 tests, 6646 assertions, 0 failed (0.96s)
+104 tests, 6871 assertions, 0 failed (0.91s)
 == Battle scene smoke test
 case 0: Wild Tidecrest  -> result=victory action=continue rounds=4 xp=43
 case 1: juno            -> result=victory action=continue rounds=15 xp=536
 case 2: hale            -> result=defeat action=retreat rounds=36 xp=0
 SMOKE BATTLE: PASS (3 battles)
 == Full game smoke test
-SMOKE GAME: PASS            (45 checks, 0 failed)
+SMOKE GAME: PASS            (48 checks, 0 failed)
+== Controller smoke test
+SMOKE PAD: PASS
 ALL CHECKS PASSED
 ```
 
-**Screenshot tour (windowed, Metal, Mobile renderer, 1280×720, vsync on).** All 21 screens rendered and were inspected visually:
+**Screenshot tour (windowed, Metal, Mobile renderer, 1280×720, vsync on).** The latest tour (25 shots, which adds the amber relic, relic toast and region map) rendered everything through the Mesa battle. Those shots were inspected, including the compact battle banners, which no longer cover the dinosaurs at the reveal or on impact. The window then stopped drawing (the screen was likely locked), so the last Caldera boss shots were skipped with a warning. The tour now reports that instead of hanging. The Caldera and boss screens come from the previous full run on the same day. The full run covered all 21 screens of the earlier tour list:
 
 - Main menu, intro dialogue, starter select, revival cinematic and the Station hub
 - Collection, team and pause screens
@@ -86,13 +100,15 @@ All 14 species were also rendered from 8 angles and poses with `tools/model_view
 | Static memory | Peak 305 MB |
 | Video memory | Peak 345 MB |
 
+**Tour reliability.** macOS skips rendering for a window that is fully covered, minimised or behind a locked screen. The tour keeps its window on top, and if no frame is drawn for 10 s it prints `TOUR warning: no frame drawn` and skips that shot. Frame-rate readings of about 145 FPS mean the window isn't presenting, and should be ignored.
+
 **Measurement noise.** An earlier tour on the same day ran while other apps left only 66 MB of RAM free (2.7 GB compressed). That run showed erratic readings: a steady 9 FPS in the Caldera, 145 FPS on screens where vsync didn't hold, and a one-off 742 MB video-memory spike. None of these repeated once memory was freed. Expect lower frame rates on an 8 GB machine with heavy apps open.
 
 ## Not verified
 
 - **Exported builds.** Export templates are not installed, so `scripts/export.sh` has never produced a build. Only `godot --path .` (the editor binary running the project) was launched.
 - **Windows and Linux.** Not run at all.
-- **Gamepad, partly.** An Xbox Series X controller was connected during the final tour, and the HUD switched to Xbox glyphs automatically (seen in the screenshots). The smoke test drives stick and A-button events through the input map. Nobody played with the physical controller, so feel, dead zones and the D-pad card selection in battle were not checked by hand.
+- **Gamepad, partly.** `tests/smoke_pad.gd` drives the whole game with simulated Xbox events (see above). With a physical Xbox Series X controller (vendor 1118, product 2835) connected, a probe confirmed that real RB and LB presses reached the `menu_fossils` and `sprint` actions and that stick drift at rest stays under 0.04, inside the 0.2 default dead zone. Nobody has played a full session on the physical controller, so stick feel and vibration strength were not judged by hand.
 - **Forward+ / Compatibility renderers, other resolutions, fullscreen toggling and HiDPI scaling:** not systematically tested.
 - **A full human playthrough.** The campaign was exercised by the smoke test (which sets story flags directly to reach later regions) and by the scripted tour. Nobody played it start to finish by hand, so difficulty pacing between bosses is based on the balance simulator, not on play.
 - **Audio output.** The audio files load and play without errors, but nobody listened to them during automated runs.

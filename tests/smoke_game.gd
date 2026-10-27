@@ -6,6 +6,8 @@ extends SceneTree
 
 const SAVE := "user://smoke_game_save.json"
 
+const DataDB = preload("res://src/core/data_db.gd")
+
 var main: Node
 var game: Node
 var failures: Array = []
@@ -168,6 +170,19 @@ func _run() -> void:
 	main.world.dig("b6")
 	check(p.fossils.total() > before, "digging a site adds fragments")
 	check(p.dug_sites.has("b6"), "site recorded as dug")
+	# Hidden amber relic: walk up to it and press E.
+	var relic: Dictionary = DataDB.region("verdant_basin").relics[0]
+	w.player.global_position = Vector3(relic.pos[0] + 1.0, 0.1, relic.pos[1])
+	for i in 10:
+		await process_frame
+	check(w._focus != null and String(w._focus.id) == "relic:" + relic.id, "standing next to an amber relic offers to pick it up")
+	var xp_before: int = p.lead().xp + p.lead().level * 10000
+	_key(KEY_E, true)
+	await process_frame
+	_key(KEY_E, false)
+	await _wait(0.2)
+	check(p.relics.has(relic.id) and not w.relic_nodes.has(relic.id), "E picks up the relic and removes it from the world")
+	check(p.lead().xp + p.lead().level * 10000 > xp_before, "the relic gives team XP")
 
 	# A wild dinosaur notices the player, charges and starts an encounter.
 	w._immune_until = 0
@@ -231,6 +246,7 @@ func _run() -> void:
 	await main.travel("hub", "verdant_basin")
 	await _wait(0.5)
 	var owned_before: int = p.roster.size()
+	var frags_before: int = p.fossils.count("tidecrest")
 	p.fossils.add("tidecrest", p.fossils.required("tidecrest"))
 	main._on_revive("tidecrest")
 	# The cinematic runs about 6 s; poll so a slow first model/shader load
@@ -240,7 +256,7 @@ func _run() -> void:
 		if i >= 24 and main.world.player.input_enabled:
 			break
 	check(p.roster.size() == owned_before + 1, "chamber revival adds a dinosaur")
-	check(p.fossils.count("tidecrest") == 0, "revival consumed the fragments")
+	check(p.fossils.count("tidecrest") == frags_before, "revival consumed the fragments")
 	check(main.world.player.input_enabled, "control returned after revival cinematic")
 	main.open_screen("revival")
 	await _wait(0.2)

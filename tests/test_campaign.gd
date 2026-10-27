@@ -134,3 +134,34 @@ func test_full_main_story_path() -> void:
 	assert_true(p.has_flag("game_complete"))
 	for q in ["main_wake", "main_basin", "main_mesa", "main_caldera"]:
 		assert_true(p.quests.is_done(q), "%s complete" % q)
+
+
+func test_amber_relics_reward_and_set_bonus() -> void:
+	var p := _new_game()
+	var lead = p.lead()
+	var xp0: int = lead.xp + lead.level * 10000
+	var relics: Array = DataDB.region("verdant_basin").relics
+	assert_eq(Campaign.relic_count(p, "verdant_basin"), [0, relics.size()])
+	var r := Campaign.collect_relic(p, "verdant_basin", relics[0].id)
+	assert_true(r.ok)
+	assert_false(r.set_complete)
+	for sp in relics[0].fragments:
+		assert_eq(p.fossils.count(sp), int(relics[0].fragments[sp]))
+	assert_true(lead.xp + lead.level * 10000 > xp0, "team gains XP")
+	assert_false(Campaign.collect_relic(p, "verdant_basin", relics[0].id).ok, "a relic is collected once")
+	assert_false(Campaign.collect_relic(p, "verdant_basin", "nope").ok)
+	for i in range(1, relics.size()):
+		r = Campaign.collect_relic(p, "verdant_basin", relics[i].id)
+	assert_true(r.set_complete, "last relic completes the set")
+	assert_true(p.has_flag("relics_complete:verdant_basin"))
+	for sp in DataDB.region("verdant_basin").relic_bonus.fragments:
+		assert_true(p.fossils.count(sp) >= 1, "set bonus fragment %s" % sp)
+	assert_eq(Campaign.relic_count(p, "verdant_basin"), [relics.size(), relics.size()])
+	# Relics survive a save round trip; older saves without the key load empty.
+	var q := Profile.new()
+	assert_eq(q.load_dict(p.to_dict()), "")
+	assert_eq(q.relics.size(), relics.size())
+	var old := p.to_dict()
+	old.erase("relics")
+	assert_eq(q.load_dict(old), "")
+	assert_eq(q.relics.size(), 0)

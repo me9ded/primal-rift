@@ -296,7 +296,59 @@
             "accent": "#f2c84a"
           }
         }
-      ]
+      ],
+      "relics": [
+        {
+          "id": "rb1",
+          "pos": [
+            -50,
+            12
+          ],
+          "fragments": {
+            "tidecrest": 1
+          },
+          "xp": 40
+        },
+        {
+          "id": "rb2",
+          "pos": [
+            50,
+            -2
+          ],
+          "fragments": {
+            "voltclaw": 1
+          },
+          "xp": 40
+        },
+        {
+          "id": "rb3",
+          "pos": [
+            22,
+            -46
+          ],
+          "fragments": {
+            "rippletooth": 1
+          },
+          "xp": 40
+        },
+        {
+          "id": "rb4",
+          "pos": [
+            -24,
+            48
+          ],
+          "fragments": {
+            "mossback": 1
+          },
+          "xp": 40
+        }
+      ],
+      "relic_bonus": {
+        "fragments": {
+          "verdantitan": 1
+        },
+        "xp": 150
+      }
     },
     "shattered_mesa": {
       "name": "Shattered Mesa",
@@ -466,7 +518,59 @@
             "scale": 1.08
           }
         }
-      ]
+      ],
+      "relics": [
+        {
+          "id": "rm1",
+          "pos": [
+            -50,
+            22
+          ],
+          "fragments": {
+            "cragshell": 1
+          },
+          "xp": 70
+        },
+        {
+          "id": "rm2",
+          "pos": [
+            50,
+            10
+          ],
+          "fragments": {
+            "boulderdome": 1
+          },
+          "xp": 70
+        },
+        {
+          "id": "rm3",
+          "pos": [
+            16,
+            -48
+          ],
+          "fragments": {
+            "rimehorn": 1
+          },
+          "xp": 70
+        },
+        {
+          "id": "rm4",
+          "pos": [
+            -30,
+            46
+          ],
+          "fragments": {
+            "voltclaw": 1
+          },
+          "xp": 70
+        }
+      ],
+      "relic_bonus": {
+        "fragments": {
+          "skyrend": 1
+        },
+        "xp": 250
+      }
     },
     "ember_caldera": {
       "name": "Ember Caldera",
@@ -667,7 +771,59 @@
             "scale": 1.04
           }
         }
-      ]
+      ],
+      "relics": [
+        {
+          "id": "rc1",
+          "pos": [
+            -50,
+            14
+          ],
+          "fragments": {
+            "ashmaw": 1
+          },
+          "xp": 110
+        },
+        {
+          "id": "rc2",
+          "pos": [
+            50,
+            18
+          ],
+          "fragments": {
+            "frostlurker": 1
+          },
+          "xp": 110
+        },
+        {
+          "id": "rc3",
+          "pos": [
+            48,
+            -20
+          ],
+          "fragments": {
+            "thornfrill": 1
+          },
+          "xp": 110
+        },
+        {
+          "id": "rc4",
+          "pos": [
+            28,
+            48
+          ],
+          "fragments": {
+            "emberfang": 1
+          },
+          "xp": 110
+        }
+      ],
+      "relic_bonus": {
+        "fragments": {
+          "thornfrill": 1
+        },
+        "xp": 400
+      }
     }
   },
   "trainers": {

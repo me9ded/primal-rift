@@ -349,7 +349,20 @@ func _build_center() -> void:
 	banner_box.modulate.a = 0.0
 
 
-func banner(title: String, sub: String = "", color: Color = UI.TEXT, hold: float = 1.1) -> void:
+## `compact` banners report what happened mid-exchange (relation, outcome,
+## knock-outs). They use a narrower ribbon in the empty foreground under the
+## dinosaurs so the hit itself stays visible; full banners (intro, results)
+## sweep across the middle of the screen.
+func banner(title: String, sub: String = "", color: Color = UI.TEXT, hold: float = 1.1, compact := false) -> void:
+	var half := 500.0 if compact else 760.0
+	banner_box.anchor_top = 1.0 if compact else 0.5
+	banner_box.anchor_bottom = banner_box.anchor_top
+	banner_box.offset_top = -196.0 if compact else 50.0
+	banner_box.offset_bottom = -116.0 if compact else 150.0
+	banner_box.offset_left = -half
+	banner_box.offset_right = half
+	banner_title.add_theme_font_size_override("font_size", 32 if compact else 46)
+	banner_sub.add_theme_font_size_override("font_size", 16 if compact else 20)
 	banner_title.text = title
 	banner_title.add_theme_color_override("font_color", color)
 	banner_sub.text = sub
@@ -362,8 +375,8 @@ func banner(title: String, sub: String = "", color: Color = UI.TEXT, hold: float
 		_banner_tween.kill()
 	var w := root.size.x if root.size.x > 0 else 1280.0
 	banner_box.modulate.a = 1.0
-	banner_box.position.x = (w - banner_box.size.x) * 0.5 - w
-	var home := (w - banner_box.size.x) * 0.5
+	var home := w * 0.5 - half
+	banner_box.position.x = home - w
 	_banner_tween = banner_box.create_tween()
 	_banner_tween.tween_property(banner_box, "position:x", home, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_banner_tween.tween_interval(hold)
