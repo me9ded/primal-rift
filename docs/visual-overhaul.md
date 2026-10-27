@@ -21,3 +21,11 @@ This pass adjusts shared rendering resources and the environment builder. `src/w
 ## Benchmark and limits
 
 The Verdant Basin encounter with Emberfang and Tidecrest is the benchmark. The automated tour provides real rendered captures on this Apple M2 using Godot 4.7.2's Forward Mobile renderer. It is useful for desktop visual inspection and rough performance readings, but it is not an iPhone device test.
+
+## Creature motion and collection portrait pass (2026-10-27)
+
+Inspection of the shared procedural rig found a single gait cadence and stride for all body plans. The rig now applies small family profiles: raptors cycle faster, while armored and long-necked plans use slower steps and stronger body sway. These values scale the existing animation and leave all rig methods and gameplay timing contracts unchanged.
+
+Collection portraits previously allocated a 320×320 viewport with 4× MSAA per cached species. They now render at 256×256 with 2× MSAA; both dimensions and sample count are lower, retaining a clean silhouette at the portrait's displayed size. This reduces portrait render-target pixel-samples by 68% per viewport (320²×4 to 256²×2), and cached viewports stop rendering after their initial frames. This is a deterministic resource-cost reduction; it is not a claim of measured Collection FPS improvement. The turntable preview and battle model quality are unaffected.
+
+The benchmark remains the Verdant Basin Emberfang/Tidecrest encounter. Verify the collection and encounter with `scripts/tour.sh <output-dir>` and inspect the resulting captures. Portrait resolution and plan motion are presentation-only and do not add GPU shader work. No iPhone build or device run has been performed.

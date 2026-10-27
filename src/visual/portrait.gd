@@ -6,7 +6,9 @@ extends RefCounted
 
 const DinoBuilder = preload("res://src/visual/dino_builder.gd")
 
-const SIZE := 320
+# Portraits are cached once per species. 256px with 2x MSAA keeps silhouettes
+# crisp at their on-screen size while halving viewport pixels and sample count.
+const SIZE := 256
 
 static var _holder: Node
 static var _cache: Dictionary = {}
@@ -25,7 +27,7 @@ static func texture(species_id: String) -> Texture2D:
 	vp.size = Vector2i(SIZE, SIZE)
 	vp.transparent_bg = true
 	vp.own_world_3d = true
-	vp.msaa_3d = Viewport.MSAA_4X
+	vp.msaa_3d = Viewport.MSAA_2X
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
@@ -79,7 +81,7 @@ static func person(id: String, look: Dictionary) -> Texture2D:
 	vp.size = Vector2i(SIZE, SIZE)
 	vp.transparent_bg = true
 	vp.own_world_3d = true
-	vp.msaa_3d = Viewport.MSAA_4X
+	vp.msaa_3d = Viewport.MSAA_2X
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
