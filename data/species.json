@@ -1,0 +1,825 @@
+{
+  "species": {
+    "emberfang": {
+      "name": "Emberfang",
+      "element": "flame",
+      "rarity": "common",
+      "role": "Fast predator",
+      "description": "A lean biped hunter whose scales hold the heat of the hunt.",
+      "lore": "Emberfang fossils are found in ash layers, curled as if sleeping beside a fire. Rift energy re-ignites the ember gland under its jaw within seconds of revival.",
+      "base": {
+        "hp": 88,
+        "atk": 74,
+        "def": 58,
+        "spd": 80
+      },
+      "standard": [
+        "crunch",
+        "quick_snap",
+        "feint"
+      ],
+      "abilities": [
+        {
+          "id": "cinder_pounce",
+          "level": 1
+        },
+        {
+          "id": "smolder_roar",
+          "level": 3
+        }
+      ],
+      "signature": {
+        "id": "inferno_rush",
+        "level": 5
+      },
+      "discovery": "Verdant Basin, Ember Caldera",
+      "model": {
+        "plan": "theropod",
+        "scale": 1.0,
+        "colors": {
+          "primary": "#e8502a",
+          "secondary": "#ffd690",
+          "accent": "#5c1717",
+          "horn": "#ffd34d",
+          "eye": "#ffb31a",
+          "spike_tip": "#ffd34d"
+        },
+        "features": {
+          "horns": 2,
+          "back_spikes": 6,
+          "teeth": true
+        },
+        "pattern": {
+          "type": "stripes",
+          "freq": 3.0,
+          "width": 0.34,
+          "slant": 0.7,
+          "from": 0.55
+        }
+      }
+    },
+    "rippletooth": {
+      "name": "Rippletooth",
+      "element": "tide",
+      "rarity": "common",
+      "role": "Balanced fighter",
+      "description": "A sail-backed river stalker that fishes with a hooked claw.",
+      "lore": "Its sail flushes blue when it is about to strike. Researchers at the Station call the colour change 'the ripple' and it is the only warning you get.",
+      "base": {
+        "hp": 94,
+        "atk": 70,
+        "def": 64,
+        "spd": 64
+      },
+      "standard": [
+        "crunch",
+        "dash_claw",
+        "low_sweep"
+      ],
+      "abilities": [
+        {
+          "id": "riptide_snap",
+          "level": 1
+        },
+        {
+          "id": "undertow",
+          "level": 3
+        }
+      ],
+      "signature": {
+        "id": "tsunami_sail",
+        "level": 5
+      },
+      "discovery": "Verdant Basin",
+      "model": {
+        "plan": "spinosaur",
+        "scale": 1.05,
+        "colors": {
+          "primary": "#2f86d0",
+          "secondary": "#e4f6fb",
+          "accent": "#173f6e",
+          "sail": "#4fe0e8",
+          "spike_tip": "#bff8ff",
+          "eye": "#ffd23a",
+          "accent2": "#ff8a4a"
+        },
+        "features": {
+          "sail": true,
+          "teeth": true,
+          "head_len": 1.35
+        },
+        "pattern": {
+          "type": "stripes",
+          "freq": 3.5,
+          "width": 0.28,
+          "slant": 0.6,
+          "from": 0.9
+        }
+      }
+    },
+    "mossback": {
+      "name": "Mossback",
+      "element": "nature",
+      "rarity": "common",
+      "role": "Defensive tank",
+      "description": "A slow plated grazer that carries a garden on its back.",
+      "lore": "Moss and ferns sprout from its plates within a day of revival. Mossback is patient: it lets attackers tire, then answers with one lash of its tail.",
+      "base": {
+        "hp": 100,
+        "atk": 62,
+        "def": 74,
+        "spd": 46
+      },
+      "standard": [
+        "tail_slam",
+        "quick_snap",
+        "low_sweep"
+      ],
+      "abilities": [
+        {
+          "id": "bramble_lash",
+          "level": 1
+        },
+        {
+          "id": "thorn_plates",
+          "level": 3
+        }
+      ],
+      "signature": {
+        "id": "overgrowth",
+        "level": 5
+      },
+      "discovery": "Verdant Basin",
+      "model": {
+        "plan": "stego",
+        "scale": 1.0,
+        "colors": {
+          "primary": "#58a83e",
+          "secondary": "#f0e3a6",
+          "accent": "#e2683a",
+          "spike_tip": "#ffd24a",
+          "eye": "#ffc21a"
+        },
+        "features": {
+          "plates": 7,
+          "tail_spikes": 4
+        },
+        "pattern": {
+          "type": "spots",
+          "freq": 5.0,
+          "size": 0.22,
+          "around": 3.0
+        },
+        "pupil": "round"
+      }
+    },
+    "voltclaw": {
+      "name": "Voltclaw",
+      "element": "thunder",
+      "rarity": "uncommon",
+      "role": "Agile ambush hunter",
+      "description": "A feathered raptor that stores static in its quills.",
+      "lore": "Packs of Voltclaw once hunted during storms. Its sickle claw arcs with blue sparks when it lands a strike.",
+      "base": {
+        "hp": 76,
+        "atk": 80,
+        "def": 50,
+        "spd": 104
+      },
+      "standard": [
+        "crunch",
+        "dash_claw",
+        "sidestep"
+      ],
+      "abilities": [
+        {
+          "id": "static_leap",
+          "level": 1
+        },
+        {
+          "id": "arc_feint",
+          "level": 4
+        }
+      ],
+      "signature": {
+        "id": "storm_talons",
+        "level": 6
+      },
+      "discovery": "Verdant Basin, Shattered Mesa",
+      "model": {
+        "plan": "raptor",
+        "scale": 0.85,
+        "colors": {
+          "primary": "#f2c81e",
+          "secondary": "#fff6d6",
+          "accent": "#2a3d8a",
+          "accent2": "#7fe8ff",
+          "pattern": "#3ad8ff",
+          "spike_tip": "#7fe8ff",
+          "glow": "#5fe6ff",
+          "eye": "#3ad8ff"
+        },
+        "features": {
+          "feathers": true,
+          "sickle": true,
+          "teeth": true
+        },
+        "pattern": {
+          "type": "stripes",
+          "freq": 4.5,
+          "width": 0.22,
+          "slant": 0.9,
+          "from": 0.35,
+          "glow": true
+        }
+      }
+    },
+    "cragshell": {
+      "name": "Cragshell",
+      "element": "stone",
+      "rarity": "uncommon",
+      "role": "Armoured wall",
+      "description": "A low armoured tank with a tail club like a boulder.",
+      "lore": "Cragshell can lie still so long that lichen grows on it. Prospectors in the Mesa have dug one up thinking it was a rock.",
+      "base": {
+        "hp": 114,
+        "atk": 64,
+        "def": 106,
+        "spd": 34
+      },
+      "standard": [
+        "tail_slam",
+        "quick_snap",
+        "low_sweep"
+      ],
+      "abilities": [
+        {
+          "id": "club_crash",
+          "level": 1
+        },
+        {
+          "id": "bastion",
+          "level": 4
+        }
+      ],
+      "signature": {
+        "id": "rockslide_club",
+        "level": 6
+      },
+      "discovery": "Shattered Mesa",
+      "model": {
+        "plan": "ankylo",
+        "scale": 1.0,
+        "colors": {
+          "primary": "#9a8566",
+          "secondary": "#e6d6b4",
+          "accent": "#6b5a44",
+          "spike_tip": "#f2e2bf",
+          "pattern": "#6b5a44",
+          "eye": "#ffb31a",
+          "accent2": "#6e5c46"
+        },
+        "features": {
+          "armor": true,
+          "club": true,
+          "side_spikes": true
+        },
+        "pattern": {
+          "type": "saddle"
+        },
+        "pupil": "round"
+      }
+    },
+    "rimehorn": {
+      "name": "Rimehorn",
+      "element": "frost",
+      "rarity": "uncommon",
+      "role": "Heavy bruiser",
+      "description": "A three-horned grazer with a frill of frozen frost.",
+      "lore": "Rimehorn fossils are always cold to the touch, even in the Caldera. The Station keeps one sample in a freezer just to see if it ever warms up.",
+      "base": {
+        "hp": 102,
+        "atk": 78,
+        "def": 86,
+        "spd": 48
+      },
+      "standard": [
+        "horn_ram",
+        "quick_snap",
+        "feint"
+      ],
+      "abilities": [
+        {
+          "id": "frost_charge",
+          "level": 1
+        },
+        {
+          "id": "glacial_wall",
+          "level": 4
+        }
+      ],
+      "signature": {
+        "id": "avalanche_horn",
+        "level": 6
+      },
+      "discovery": "Shattered Mesa, Ember Caldera",
+      "model": {
+        "plan": "ceratops",
+        "scale": 1.0,
+        "colors": {
+          "primary": "#7fc4ec",
+          "secondary": "#f4fbff",
+          "accent": "#2f5f9a",
+          "frill": "#d6f3ff",
+          "spike_tip": "#ffffff",
+          "pattern": "#3a74b8",
+          "eye": "#7ff0ff"
+        },
+        "features": {
+          "horns": 2,
+          "nose_horn": true,
+          "frill": "plain"
+        },
+        "pattern": {
+          "type": "stripes",
+          "freq": 3.0,
+          "width": 0.3,
+          "slant": 0.8,
+          "from": 0.4
+        },
+        "pupil": "round"
+      }
+    },
+    "thornfrill": {
+      "name": "Thornfrill",
+      "element": "nature",
+      "rarity": "rare",
+      "role": "High-damage specialist",
+      "description": "A ceratopsian whose frill is a crown of living thorns.",
+      "lore": "No two Thornfrill frills grow the same way. Rift-revived specimens regrow their thorns overnight, sharper than before.",
+      "base": {
+        "hp": 96,
+        "atk": 90,
+        "def": 74,
+        "spd": 58
+      },
+      "standard": [
+        "horn_ram",
+        "dash_claw",
+        "low_sweep"
+      ],
+      "abilities": [
+        {
+          "id": "briar_charge",
+          "level": 1
+        },
+        {
+          "id": "spore_burst",
+          "level": 4
+        }
+      ],
+      "signature": {
+        "id": "verdant_impaler",
+        "level": 7
+      },
+      "ultimate": {
+        "id": "worldroot_crown",
+        "level": 12
+      },
+      "discovery": "Ember Caldera",
+      "model": {
+        "plan": "ceratops",
+        "scale": 1.05,
+        "colors": {
+          "primary": "#2f7a44",
+          "secondary": "#f0d77a",
+          "accent": "#c43a78",
+          "frill": "#ff6aa8",
+          "spike_tip": "#ffe26a",
+          "eye": "#ffd23a"
+        },
+        "features": {
+          "horns": 0,
+          "nose_horn": true,
+          "frill": "spiked"
+        },
+        "pattern": {
+          "type": "dorsal"
+        },
+        "pupil": "round"
+      }
+    },
+    "tidecrest": {
+      "name": "Tidecrest",
+      "element": "tide",
+      "rarity": "common",
+      "role": "Support healer",
+      "description": "A gentle duck-billed grazer that sings through its hollow crest.",
+      "lore": "A Tidecrest call carries for kilometres over water. Herds used it to warn each other. Revived ones use it to calm frightened dinosaurs.",
+      "base": {
+        "hp": 98,
+        "atk": 60,
+        "def": 66,
+        "spd": 70
+      },
+      "standard": [
+        "tail_slam",
+        "quick_snap",
+        "sidestep"
+      ],
+      "abilities": [
+        {
+          "id": "spray_burst",
+          "level": 1
+        },
+        {
+          "id": "resonant_call",
+          "level": 3
+        }
+      ],
+      "signature": {
+        "id": "harmonic_wave",
+        "level": 5
+      },
+      "discovery": "Verdant Basin",
+      "model": {
+        "plan": "hadrosaur",
+        "scale": 1.0,
+        "colors": {
+          "primary": "#2aa9bc",
+          "secondary": "#fff0cf",
+          "accent": "#1d5a9c",
+          "accent2": "#ff9a3c",
+          "eye": "#ffb83a",
+          "mouth": "#4b2a44"
+        },
+        "features": {
+          "crest": "tube"
+        },
+        "pattern": {
+          "type": "spots",
+          "freq": 5.0,
+          "size": 0.26,
+          "around": 3.0
+        },
+        "pupil": "round"
+      }
+    },
+    "boulderdome": {
+      "name": "Boulderdome",
+      "element": "stone",
+      "rarity": "uncommon",
+      "role": "High-damage specialist",
+      "description": "A thick-skulled sprinter that settles arguments head first.",
+      "lore": "Boulderdome skulls are 25 centimetres of solid bone. The Station's door has a dent that nobody wants to explain.",
+      "base": {
+        "hp": 90,
+        "atk": 94,
+        "def": 70,
+        "spd": 64
+      },
+      "standard": [
+        "head_bash",
+        "dash_claw",
+        "feint"
+      ],
+      "abilities": [
+        {
+          "id": "dome_dash",
+          "level": 1
+        },
+        {
+          "id": "brace_skull",
+          "level": 4
+        }
+      ],
+      "signature": {
+        "id": "meteor_headbutt",
+        "level": 6
+      },
+      "discovery": "Shattered Mesa",
+      "model": {
+        "plan": "pachy",
+        "scale": 0.95,
+        "colors": {
+          "primary": "#b8703e",
+          "secondary": "#f2dcb4",
+          "accent": "#6a4430",
+          "pattern": "#7a4a2a",
+          "eye": "#ffb31a"
+        },
+        "features": {
+          "dome": true
+        },
+        "pattern": {
+          "type": "spots",
+          "freq": 5.5,
+          "size": 0.22,
+          "around": 3.0
+        },
+        "pupil": "round"
+      }
+    },
+    "skyrend": {
+      "name": "Skyrend",
+      "element": "thunder",
+      "rarity": "rare",
+      "role": "Fast striker",
+      "description": "A storm-winged flyer that rides lightning down onto its prey.",
+      "lore": "Skyrend fossils turn up on the highest ledges of the Mesa, where it nested above the thunderheads. Its wings hum before every dive.",
+      "base": {
+        "hp": 80,
+        "atk": 86,
+        "def": 56,
+        "spd": 112
+      },
+      "standard": [
+        "crunch",
+        "wing_cut",
+        "sidestep"
+      ],
+      "abilities": [
+        {
+          "id": "thunder_dive",
+          "level": 1
+        },
+        {
+          "id": "gale_feint",
+          "level": 4
+        }
+      ],
+      "signature": {
+        "id": "skybreaker",
+        "level": 7
+      },
+      "ultimate": {
+        "id": "tempest_crown",
+        "level": 12
+      },
+      "discovery": "Shattered Mesa (rare)",
+      "model": {
+        "plan": "ptero",
+        "scale": 1.0,
+        "colors": {
+          "primary": "#4a5ac8",
+          "secondary": "#f6ecc6",
+          "accent": "#ffd23a",
+          "pattern": "#ffd23a",
+          "eye": "#ffe24a",
+          "membrane": "#9fb4ff",
+          "accent2": "#ff6a3a"
+        },
+        "features": {
+          "crest": "fan"
+        },
+        "pattern": {
+          "type": "dorsal"
+        },
+        "voxel": 0.016
+      }
+    },
+    "frostlurker": {
+      "name": "Frostlurker",
+      "element": "frost",
+      "rarity": "uncommon",
+      "role": "Agile ambush hunter",
+      "description": "A pale raptor that hides in its own frozen breath.",
+      "lore": "Frostlurkers appear where rift vents freeze the air, even beside lava. They strike from the fog and are gone before it clears.",
+      "base": {
+        "hp": 78,
+        "atk": 82,
+        "def": 54,
+        "spd": 98
+      },
+      "standard": [
+        "crunch",
+        "dash_claw",
+        "low_sweep"
+      ],
+      "abilities": [
+        {
+          "id": "ice_ambush",
+          "level": 1
+        },
+        {
+          "id": "whiteout",
+          "level": 4
+        }
+      ],
+      "signature": {
+        "id": "shatter_fang",
+        "level": 6
+      },
+      "discovery": "Ember Caldera",
+      "model": {
+        "plan": "raptor",
+        "scale": 0.9,
+        "colors": {
+          "primary": "#e6f4fb",
+          "secondary": "#a8cde8",
+          "accent": "#2f5c8f",
+          "accent2": "#9fe6ff",
+          "pattern": "#4a86c0",
+          "spike_tip": "#bff4ff",
+          "eye": "#4ae0ff"
+        },
+        "features": {
+          "feathers": true,
+          "sickle": true,
+          "teeth": true,
+          "back_spikes": 5
+        },
+        "pattern": {
+          "type": "stripes",
+          "freq": 4.0,
+          "width": 0.24,
+          "slant": 0.7,
+          "from": 0.35
+        }
+      }
+    },
+    "verdantitan": {
+      "name": "Verdantitan",
+      "element": "nature",
+      "rarity": "rare",
+      "role": "Colossal tank",
+      "description": "A long-necked giant that grazes the tops of the canopy.",
+      "lore": "The Basin's oldest trees grew from seeds a Verdantitan herd carried. Its heartbeat can be felt through the ground before it is seen.",
+      "base": {
+        "hp": 134,
+        "atk": 76,
+        "def": 92,
+        "spd": 30
+      },
+      "standard": [
+        "tail_slam",
+        "quick_snap",
+        "low_sweep"
+      ],
+      "abilities": [
+        {
+          "id": "trunk_stomp",
+          "level": 1
+        },
+        {
+          "id": "canopy_shelter",
+          "level": 4
+        }
+      ],
+      "signature": {
+        "id": "earthquake_stride",
+        "level": 7
+      },
+      "ultimate": {
+        "id": "ancient_bloom",
+        "level": 12
+      },
+      "discovery": "Verdant Basin (rare)",
+      "model": {
+        "plan": "sauropod",
+        "scale": 0.85,
+        "colors": {
+          "primary": "#6a9e4c",
+          "secondary": "#ece2b0",
+          "accent": "#d8a03a",
+          "pattern": "#3f6e34",
+          "spike_tip": "#ffe08a",
+          "eye": "#ffc21a"
+        },
+        "features": {
+          "back_spikes": 8
+        },
+        "pattern": {
+          "type": "spots",
+          "freq": 4.0,
+          "size": 0.26,
+          "around": 3.0
+        },
+        "pupil": "round"
+      }
+    },
+    "ashmaw": {
+      "name": "Ashmaw",
+      "element": "flame",
+      "rarity": "uncommon",
+      "role": "Defensive bruiser",
+      "description": "An armoured tank whose shell cracks glow with magma.",
+      "lore": "Ashmaw sleeps in cooling lava and wakes with a fresh shell of obsidian. The glow in its cracks is its own body heat.",
+      "base": {
+        "hp": 110,
+        "atk": 72,
+        "def": 96,
+        "spd": 40
+      },
+      "standard": [
+        "tail_slam",
+        "quick_snap",
+        "feint"
+      ],
+      "abilities": [
+        {
+          "id": "ember_club",
+          "level": 1
+        },
+        {
+          "id": "magma_shell",
+          "level": 4
+        }
+      ],
+      "signature": {
+        "id": "caldera_crash",
+        "level": 6
+      },
+      "discovery": "Ember Caldera",
+      "model": {
+        "plan": "ankylo",
+        "scale": 1.05,
+        "colors": {
+          "primary": "#3d2c2c",
+          "secondary": "#7a5040",
+          "accent": "#ff7b2e",
+          "pattern": "#ff8a2a",
+          "glow": "#ff7a1a",
+          "spike_tip": "#ffb04a",
+          "eye": "#ffcf3a",
+          "accent2": "#5a3a32"
+        },
+        "features": {
+          "armor": true,
+          "club": true,
+          "side_spikes": true,
+          "glow": true
+        },
+        "pattern": {
+          "type": "cracks",
+          "freq": 5.0,
+          "glow": true
+        }
+      }
+    },
+    "pyrothrax": {
+      "name": "Pyrothrax",
+      "element": "flame",
+      "rarity": "legendary",
+      "role": "Apex legend",
+      "description": "A rift-scarred tyrant whose breath burns violet at the core.",
+      "lore": "The Syndicate's forced revival left Pyrothrax half in this age and half in its own. Calm, it is the strongest ally a tamer could ask for.",
+      "base": {
+        "hp": 130,
+        "atk": 100,
+        "def": 84,
+        "spd": 76
+      },
+      "standard": [
+        "crunch",
+        "quick_snap",
+        "feint"
+      ],
+      "abilities": [
+        {
+          "id": "molten_jaws",
+          "level": 1
+        },
+        {
+          "id": "apex_roar",
+          "level": 4
+        }
+      ],
+      "signature": {
+        "id": "rift_inferno",
+        "level": 7
+      },
+      "ultimate": {
+        "id": "extinction_flare",
+        "level": 12
+      },
+      "discovery": "Ember Caldera (after the final battle)",
+      "unlock_flag": "game_complete",
+      "model": {
+        "plan": "theropod",
+        "scale": 1.35,
+        "colors": {
+          "primary": "#2a1620",
+          "secondary": "#ff5a1f",
+          "accent": "#b45cff",
+          "pattern": "#c06aff",
+          "glow": "#c46aff",
+          "spike_tip": "#e8b0ff",
+          "eye": "#ff4a2a"
+        },
+        "features": {
+          "horns": 2,
+          "back_spikes": 9,
+          "teeth": true,
+          "glow": true,
+          "head_len": 1.15
+        },
+        "pattern": {
+          "type": "cracks",
+          "freq": 4.0,
+          "glow": true
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,66 @@
+extends RefCounted
+## NPC dialogue selection and dialogue actions. Pure logic over the profile.
+##
+## data/campaign.json "npc_dialogue": npc_id -> ordered branches. The first
+## branch whose "if" flags are all set is used. Branch "actions" run after its
+## lines: "start_quest:<id>" and "battle:<trainer_id>".
+
+const DataDB = preload("res://src/core/data_db.gd")
+const Campaign = preload("res://src/core/campaign.gd")
+
+
+static func branch_for(npc_id: String, profile) -> Dictionary:
+	var branches: Array = DataDB.campaign.get("npc_dialogue", {}).get(npc_id, [])
+	for b in branches:
+		var ok := true
+		for f in b.get("if", []):
+			if not profile.has_flag(String(f)):
+				ok = false
+				break
+		if ok:
+			return b
+	return {}
+
+
+## Runs the non-battle actions of a branch. Returns
+## {"battle": trainer_id or "", "started": [quest ids], "completed": [quest ids]}.
+static func apply_actions(profile, actions: Array) -> Dictionary:
+	var out := {"battle": "", "started": [], "completed": []}
+	for a in actions:
+		var s := String(a)
+		var parts := s.split(":", true, 1)
+		if parts.size() < 2:
+			continue
+		match parts[0]:
+			"start_quest":
+				if profile.quests.start(parts[1], profile.flags):
+					out.started.append(parts[1])
+			"battle":
+				out.battle = parts[1]
+	# A quest can be complete the moment it starts (objective already met).
+	var done: Array = profile.quests.collect_completed()
+	if done.size() > 0:
+		Campaign.apply_quest_rewards(profile, done)
+		out.completed = done
+	return out
+
+
+## Marker shown over an NPC: "!" battle available, "?" new quest, "" none.
+static func marker_for(npc_id: String, profile) -> String:
+	var b := branch_for(npc_id, profile)
+	for a in b.get("actions", []):
+		var s := String(a)
+		if s.begins_with("start_quest:") and not profile.quests.states.has(s.substr(12)):
+			return "?"
+	for a in b.get("actions", []):
+		var s := String(a)
+		if s.begins_with("battle:") and not profile.has_flag("trainer:" + s.substr(7)):
+			return "!"
+	return ""
+
+
+## Battle config for a trainer, ready for the battle scene.
+static func trainer_battle_config(trainer_id: String) -> Dictionary:
+	var t := DataDB.trainer(trainer_id)
+	return {"kind": "trainer", "trainer_id": trainer_id, "personality": t.get("personality", "tactical"),
+		"region": t.get("region", "verdant_basin"), "enemy_team": t.get("team", []), "enemy_name": t.get("name", trainer_id)}

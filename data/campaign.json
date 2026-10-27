@@ -1,0 +1,1413 @@
+{
+  "start": {
+    "region": "hub",
+    "starters": [
+      "emberfang",
+      "rippletooth",
+      "mossback"
+    ],
+    "starter_level": 5,
+    "player_look": {
+      "style": "tamer",
+      "coat": "#e8892b",
+      "skin": "#c98e62",
+      "hair": "#2b1b12",
+      "hat": "#2d5b8f",
+      "eyes": "#b8641e",
+      "accent": "#3a6ea5"
+    }
+  },
+  "regions": {
+    "hub": {
+      "name": "Rift Research Station",
+      "kind": "hub",
+      "theme": "station",
+      "music": "hub",
+      "half_size": 26,
+      "spawn": [
+        0,
+        14
+      ],
+      "npcs": [
+        {
+          "id": "okoye",
+          "name": "Prof. Amara Okoye",
+          "pos": [
+            0,
+            -6
+          ],
+          "look": {
+            "coat": "#f2efe6",
+            "skin": "#7a4a32",
+            "hair": "#2a1a14",
+            "hat": "",
+            "style": "scholar",
+            "eyes": "#6a3a1e"
+          }
+        },
+        {
+          "id": "pip",
+          "name": "Pip, Technician",
+          "pos": [
+            13,
+            3
+          ],
+          "look": {
+            "coat": "#f2a93b",
+            "skin": "#e8b98f",
+            "hair": "#c0502a",
+            "hat": "#2f6b8a",
+            "style": "mechanic",
+            "eyes": "#2f8a6a"
+          }
+        }
+      ],
+      "objects": [
+        {
+          "id": "revival_chamber",
+          "type": "revival",
+          "pos": [
+            -13,
+            2
+          ],
+          "label": "Revival Chamber"
+        },
+        {
+          "id": "team_terminal",
+          "type": "terminal",
+          "pos": [
+            13,
+            -3
+          ],
+          "label": "Team Terminal"
+        },
+        {
+          "id": "gate_basin",
+          "type": "gate",
+          "pos": [
+            -12,
+            -18
+          ],
+          "target": "verdant_basin",
+          "label": "Verdant Basin Gate"
+        },
+        {
+          "id": "gate_mesa",
+          "type": "gate",
+          "pos": [
+            0,
+            -20
+          ],
+          "target": "shattered_mesa",
+          "label": "Shattered Mesa Gate"
+        },
+        {
+          "id": "gate_caldera",
+          "type": "gate",
+          "pos": [
+            12,
+            -18
+          ],
+          "target": "ember_caldera",
+          "label": "Ember Caldera Gate"
+        }
+      ]
+    },
+    "verdant_basin": {
+      "name": "Verdant Basin",
+      "kind": "field",
+      "theme": "basin",
+      "music": "field",
+      "unlock_flag": "",
+      "locked_text": "",
+      "half_size": 58,
+      "spawn": [
+        0,
+        42
+      ],
+      "exit": [
+        0,
+        50
+      ],
+      "rift": [
+        0,
+        -40
+      ],
+      "level_range": [
+        3,
+        6
+      ],
+      "wild_count": 6,
+      "wild_table": [
+        [
+          "tidecrest",
+          3
+        ],
+        [
+          "emberfang",
+          2
+        ],
+        [
+          "rippletooth",
+          2
+        ],
+        [
+          "mossback",
+          2
+        ],
+        [
+          "voltclaw",
+          1.5
+        ]
+      ],
+      "fossil_sites": [
+        {
+          "id": "b1",
+          "pos": [
+            -30,
+            25
+          ],
+          "drops": {
+            "tidecrest": 1
+          }
+        },
+        {
+          "id": "b2",
+          "pos": [
+            28,
+            30
+          ],
+          "drops": {
+            "voltclaw": 1
+          }
+        },
+        {
+          "id": "b3",
+          "pos": [
+            -38,
+            -5
+          ],
+          "drops": {
+            "tidecrest": 1
+          }
+        },
+        {
+          "id": "b4",
+          "pos": [
+            36,
+            -14
+          ],
+          "drops": {
+            "rippletooth": 1
+          }
+        },
+        {
+          "id": "b5",
+          "pos": [
+            -16,
+            -20
+          ],
+          "drops": {
+            "voltclaw": 1
+          }
+        },
+        {
+          "id": "b6",
+          "pos": [
+            12,
+            6
+          ],
+          "drops": {
+            "emberfang": 1
+          }
+        },
+        {
+          "id": "b7",
+          "pos": [
+            -46,
+            -42
+          ],
+          "drops": {
+            "verdantitan": 2
+          },
+          "rare": true
+        },
+        {
+          "id": "b8",
+          "pos": [
+            44,
+            40
+          ],
+          "drops": {
+            "voltclaw": 1,
+            "mossback": 1
+          }
+        }
+      ],
+      "npcs": [
+        {
+          "id": "sol",
+          "name": "Ranger Sol",
+          "pos": [
+            14,
+            36
+          ],
+          "look": {
+            "coat": "#4f7a3a",
+            "skin": "#c68a5e",
+            "hair": "#3a2a1a",
+            "hat": "#8a6a3a",
+            "style": "ranger",
+            "eyes": "#4a6a2a"
+          }
+        },
+        {
+          "id": "kit",
+          "name": "Kit Marlow",
+          "pos": [
+            -22,
+            8
+          ],
+          "trainer": "kit",
+          "look": {
+            "coat": "#e8552f",
+            "skin": "#f0c9a0",
+            "hair": "#f2d04a",
+            "hat": "#2a6fd0",
+            "style": "tamer",
+            "eyes": "#2a7ad8"
+          }
+        },
+        {
+          "id": "juno",
+          "name": "Juno Vale",
+          "pos": [
+            0,
+            -32
+          ],
+          "trainer": "juno",
+          "look": {
+            "coat": "#2a5a8a",
+            "skin": "#9a6a4a",
+            "hair": "#141414",
+            "hat": "",
+            "style": "ponytail",
+            "eyes": "#3a7ab8",
+            "accent": "#f2c84a"
+          }
+        }
+      ]
+    },
+    "shattered_mesa": {
+      "name": "Shattered Mesa",
+      "kind": "field",
+      "theme": "mesa",
+      "music": "field",
+      "unlock_flag": "basin_cleared",
+      "locked_text": "Sealed. Juno's rift report must reach the Professor first.",
+      "half_size": 58,
+      "spawn": [
+        0,
+        42
+      ],
+      "exit": [
+        0,
+        50
+      ],
+      "rift": [
+        0,
+        -40
+      ],
+      "level_range": [
+        8,
+        12
+      ],
+      "wild_count": 6,
+      "wild_table": [
+        [
+          "cragshell",
+          3
+        ],
+        [
+          "boulderdome",
+          3
+        ],
+        [
+          "voltclaw",
+          2
+        ],
+        [
+          "rimehorn",
+          1.2
+        ],
+        [
+          "skyrend",
+          0.4
+        ]
+      ],
+      "fossil_sites": [
+        {
+          "id": "m1",
+          "pos": [
+            -25,
+            30
+          ],
+          "drops": {
+            "cragshell": 1
+          }
+        },
+        {
+          "id": "m2",
+          "pos": [
+            30,
+            26
+          ],
+          "drops": {
+            "boulderdome": 1
+          }
+        },
+        {
+          "id": "m3",
+          "pos": [
+            -40,
+            0
+          ],
+          "drops": {
+            "cragshell": 1
+          }
+        },
+        {
+          "id": "m4",
+          "pos": [
+            38,
+            -8
+          ],
+          "drops": {
+            "rimehorn": 1
+          }
+        },
+        {
+          "id": "m5",
+          "pos": [
+            -4,
+            12
+          ],
+          "drops": {
+            "boulderdome": 1
+          }
+        },
+        {
+          "id": "m6",
+          "pos": [
+            -22,
+            -30
+          ],
+          "drops": {
+            "cragshell": 1,
+            "rimehorn": 1
+          }
+        },
+        {
+          "id": "m7",
+          "pos": [
+            -46,
+            -44
+          ],
+          "drops": {
+            "skyrend": 2
+          },
+          "rare": true
+        },
+        {
+          "id": "m8",
+          "pos": [
+            44,
+            -38
+          ],
+          "drops": {
+            "rimehorn": 1
+          }
+        }
+      ],
+      "npcs": [
+        {
+          "id": "moss",
+          "name": "Old Moss",
+          "pos": [
+            24,
+            14
+          ],
+          "trainer": "moss",
+          "look": {
+            "coat": "#7a5a3a",
+            "skin": "#d8a880",
+            "hair": "#e8e8e8",
+            "hat": "#5a4a2a",
+            "style": "elder",
+            "eyes": "#5a7a8a"
+          }
+        },
+        {
+          "id": "brask",
+          "name": "Foreman Brask",
+          "pos": [
+            0,
+            -32
+          ],
+          "trainer": "brask",
+          "look": {
+            "coat": "#f07a22",
+            "skin": "#b07a5a",
+            "hair": "#2a2a2a",
+            "hat": "#ffd23a",
+            "style": "foreman",
+            "eyes": "#5a3a1a",
+            "build": 1.22,
+            "scale": 1.08
+          }
+        }
+      ]
+    },
+    "ember_caldera": {
+      "name": "Ember Caldera",
+      "kind": "field",
+      "theme": "caldera",
+      "music": "field_dark",
+      "unlock_flag": "mesa_cleared",
+      "locked_text": "Sealed. Foreman Brask's rig in the Mesa is still pumping.",
+      "half_size": 58,
+      "spawn": [
+        0,
+        42
+      ],
+      "exit": [
+        0,
+        50
+      ],
+      "rift": [
+        0,
+        -42
+      ],
+      "level_range": [
+        14,
+        18
+      ],
+      "wild_count": 6,
+      "wild_table": [
+        [
+          "ashmaw",
+          3
+        ],
+        [
+          "frostlurker",
+          2
+        ],
+        [
+          "emberfang",
+          2
+        ],
+        [
+          "rimehorn",
+          1
+        ],
+        [
+          "thornfrill",
+          1
+        ]
+      ],
+      "fossil_sites": [
+        {
+          "id": "c1",
+          "pos": [
+            -28,
+            28
+          ],
+          "drops": {
+            "ashmaw": 1
+          }
+        },
+        {
+          "id": "c2",
+          "pos": [
+            28,
+            28
+          ],
+          "drops": {
+            "frostlurker": 1
+          }
+        },
+        {
+          "id": "c3",
+          "pos": [
+            -40,
+            -2
+          ],
+          "drops": {
+            "ashmaw": 1
+          }
+        },
+        {
+          "id": "c4",
+          "pos": [
+            40,
+            0
+          ],
+          "drops": {
+            "thornfrill": 1
+          }
+        },
+        {
+          "id": "c5",
+          "pos": [
+            12,
+            -18
+          ],
+          "drops": {
+            "frostlurker": 1
+          }
+        },
+        {
+          "id": "c6",
+          "pos": [
+            -44,
+            -40
+          ],
+          "drops": {
+            "thornfrill": 2
+          },
+          "rare": true
+        },
+        {
+          "id": "c7",
+          "pos": [
+            30,
+            -30
+          ],
+          "drops": {
+            "ashmaw": 1,
+            "frostlurker": 1
+          }
+        },
+        {
+          "id": "c8",
+          "pos": [
+            46,
+            -44
+          ],
+          "drops": {
+            "pyrothrax": 3
+          },
+          "rare": true,
+          "requires_flag": "game_complete"
+        },
+        {
+          "id": "c9",
+          "pos": [
+            -14,
+            -46
+          ],
+          "drops": {
+            "pyrothrax": 3
+          },
+          "rare": true,
+          "requires_flag": "game_complete"
+        }
+      ],
+      "npcs": [
+        {
+          "id": "rae",
+          "name": "Scout Rae",
+          "pos": [
+            12,
+            34
+          ],
+          "look": {
+            "coat": "#c0c8d0",
+            "skin": "#5a3a2a",
+            "hair": "#e05a8a",
+            "hat": "",
+            "style": "ponytail",
+            "eyes": "#d84a8a",
+            "accent": "#3cc4ff"
+          }
+        },
+        {
+          "id": "vex",
+          "name": "Vex",
+          "pos": [
+            -20,
+            6
+          ],
+          "trainer": "vex",
+          "look": {
+            "coat": "#1a1a1a",
+            "skin": "#e8c0a0",
+            "hair": "#b45cff",
+            "hat": "",
+            "style": "villain",
+            "eyes": "#c03aff"
+          }
+        },
+        {
+          "id": "hale",
+          "name": "Dr. Corvin Hale",
+          "pos": [
+            0,
+            -34
+          ],
+          "trainer": "hale",
+          "look": {
+            "coat": "#5a1a2a",
+            "skin": "#d8b090",
+            "hair": "#c8c8c8",
+            "hat": "",
+            "style": "scholar",
+            "eyes": "#8a2a3a",
+            "glasses": false,
+            "scale": 1.04
+          }
+        }
+      ]
+    }
+  },
+  "trainers": {
+    "kit": {
+      "name": "Kit Marlow",
+      "title": "Rival Tamer",
+      "personality": "aggressive",
+      "region": "verdant_basin",
+      "rematch": true,
+      "team": [
+        [
+          "boulderdome",
+          3
+        ]
+      ],
+      "rewards": {
+        "fragments": {
+          "voltclaw": 2
+        }
+      }
+    },
+    "juno": {
+      "name": "Juno Vale",
+      "title": "Basin Guardian",
+      "personality": "tactical",
+      "region": "verdant_basin",
+      "boss": true,
+      "team": [
+        [
+          "voltclaw",
+          7
+        ],
+        [
+          "rippletooth",
+          8
+        ]
+      ],
+      "rewards": {
+        "fragments": {
+          "boulderdome": 2
+        },
+        "flags": [
+          "basin_cleared"
+        ]
+      }
+    },
+    "moss": {
+      "name": "Old Moss",
+      "title": "Mesa Prospector",
+      "personality": "defensive",
+      "region": "shattered_mesa",
+      "rematch": true,
+      "team": [
+        [
+          "cragshell",
+          10
+        ],
+        [
+          "tidecrest",
+          10
+        ],
+        [
+          "boulderdome",
+          10
+        ]
+      ],
+      "rewards": {
+        "fragments": {
+          "rimehorn": 2
+        }
+      }
+    },
+    "brask": {
+      "name": "Foreman Brask",
+      "title": "Cinder Syndicate",
+      "personality": "defensive",
+      "region": "shattered_mesa",
+      "boss": true,
+      "team": [
+        [
+          "cragshell",
+          11
+        ],
+        [
+          "boulderdome",
+          11
+        ],
+        [
+          "rimehorn",
+          11
+        ]
+      ],
+      "rewards": {
+        "fragments": {
+          "frostlurker": 2
+        },
+        "flags": [
+          "mesa_cleared"
+        ]
+      }
+    },
+    "vex": {
+      "name": "Vex",
+      "title": "Syndicate Lieutenant",
+      "personality": "aggressive",
+      "region": "ember_caldera",
+      "rematch": true,
+      "team": [
+        [
+          "voltclaw",
+          15
+        ],
+        [
+          "frostlurker",
+          15
+        ],
+        [
+          "ashmaw",
+          16
+        ]
+      ],
+      "rewards": {
+        "fragments": {
+          "thornfrill": 2
+        }
+      }
+    },
+    "hale": {
+      "name": "Dr. Corvin Hale",
+      "title": "Syndicate Director",
+      "personality": "boss",
+      "region": "ember_caldera",
+      "boss": true,
+      "final": true,
+      "team": [
+        [
+          "ashmaw",
+          15
+        ],
+        [
+          "thornfrill",
+          16
+        ],
+        [
+          "pyrothrax",
+          17
+        ]
+      ],
+      "rewards": {
+        "flags": [
+          "game_complete"
+        ]
+      }
+    }
+  },
+  "quests": {
+    "main_wake": {
+      "title": "Wake the Past",
+      "kind": "main",
+      "giver": "okoye",
+      "auto_start": true,
+      "description": "Choose a fossil and revive your first dinosaur in the Revival Chamber.",
+      "objectives": [
+        {
+          "type": "flag",
+          "flag": "starter_revived",
+          "text": "Revive your first dinosaur"
+        }
+      ]
+    },
+    "main_basin": {
+      "title": "Basin Readings",
+      "kind": "main",
+      "giver": "okoye",
+      "start_flag": "starter_revived",
+      "description": "The strongest rift readings come from Verdant Basin. Find Juno at the rift heart in the north.",
+      "objectives": [
+        {
+          "type": "defeat_trainer",
+          "target": "juno",
+          "text": "Defeat Juno at the Basin rift"
+        }
+      ]
+    },
+    "main_mesa": {
+      "title": "Shattered Signals",
+      "kind": "main",
+      "giver": "okoye",
+      "start_flag": "basin_cleared",
+      "description": "Rift energy is being piped to a drilling rig in Shattered Mesa. Shut it down.",
+      "objectives": [
+        {
+          "type": "defeat_trainer",
+          "target": "brask",
+          "text": "Defeat Foreman Brask at the rig"
+        }
+      ]
+    },
+    "main_caldera": {
+      "title": "Heart of the Caldera",
+      "kind": "main",
+      "giver": "okoye",
+      "start_flag": "mesa_cleared",
+      "description": "Dr. Hale is forcing the Caldera rift open to revive an apex predator. Stop him.",
+      "objectives": [
+        {
+          "type": "defeat_trainer",
+          "target": "hale",
+          "text": "Defeat Dr. Hale at the Caldera rift"
+        }
+      ]
+    },
+    "side_samples": {
+      "title": "Field Samples",
+      "kind": "side",
+      "giver": "sol",
+      "description": "Ranger Sol wants a survey of three Basin dig sites.",
+      "objectives": [
+        {
+          "type": "dig",
+          "region": "verdant_basin",
+          "count": 3,
+          "text": "Dig Basin fossil sites"
+        }
+      ],
+      "rewards": {
+        "fragments": {
+          "voltclaw": 1,
+          "tidecrest": 1
+        },
+        "xp": 60
+      }
+    },
+    "side_bet": {
+      "title": "Prospector's Bet",
+      "kind": "side",
+      "giver": "moss",
+      "description": "Old Moss bets you can't beat three wild dinosaurs in the Mesa.",
+      "objectives": [
+        {
+          "type": "defeat_wild",
+          "region": "shattered_mesa",
+          "count": 3,
+          "text": "Defeat wild Mesa dinosaurs"
+        }
+      ],
+      "rewards": {
+        "fragments": {
+          "boulderdome": 2
+        },
+        "xp": 120
+      }
+    },
+    "side_cold": {
+      "title": "Cold Case",
+      "kind": "side",
+      "giver": "pip",
+      "description": "Pip wants proof that Frost fossils can be revived.",
+      "objectives": [
+        {
+          "type": "revive",
+          "element": "frost",
+          "count": 1,
+          "text": "Revive a Frost dinosaur"
+        }
+      ],
+      "rewards": {
+        "fragments": {
+          "skyrend": 2
+        },
+        "xp": 150
+      }
+    },
+    "side_rivals": {
+      "title": "Rival Circuit",
+      "kind": "side",
+      "giver": "okoye",
+      "description": "Beat the valley's rival tamers to sharpen your instincts.",
+      "objectives": [
+        {
+          "type": "defeat_trainer",
+          "target": "kit",
+          "text": "Defeat Kit (Basin)"
+        },
+        {
+          "type": "defeat_trainer",
+          "target": "moss",
+          "text": "Defeat Old Moss (Mesa)"
+        },
+        {
+          "type": "defeat_trainer",
+          "target": "vex",
+          "text": "Defeat Vex (Caldera)"
+        }
+      ],
+      "rewards": {
+        "fragments": {
+          "verdantitan": 3
+        },
+        "xp": 200
+      }
+    },
+    "side_vents": {
+      "title": "Vent Survey",
+      "kind": "side",
+      "giver": "rae",
+      "description": "Scout Rae needs readings from three Caldera dig sites.",
+      "objectives": [
+        {
+          "type": "dig",
+          "region": "ember_caldera",
+          "count": 3,
+          "text": "Dig Caldera fossil sites"
+        }
+      ],
+      "rewards": {
+        "fragments": {
+          "frostlurker": 2
+        },
+        "xp": 200
+      }
+    }
+  },
+  "dialogue": {
+    "intro": [
+      [
+        "Prof. Okoye",
+        "You must be the new field tamer. Welcome to Rift Research Station. I'm Professor Amara Okoye."
+      ],
+      [
+        "Prof. Okoye",
+        "Three weeks ago, tears of light opened across Ridgeback Valley. We call them rifts. Wherever one opens, fossils start to hum."
+      ],
+      [
+        "Prof. Okoye",
+        "With the right energy, a humming fossil can be revived. Not cloned. Revived, as if it only fell asleep."
+      ],
+      [
+        "Prof. Okoye",
+        "I've prepared three fossils. Choose one, and we'll wake it together in the Revival Chamber."
+      ]
+    ],
+    "intro_after": [
+      [
+        "Prof. Okoye",
+        "It's looking right at you. That's a bond. Look after each other."
+      ],
+      [
+        "Prof. Okoye",
+        "The strongest readings come from Verdant Basin. My apprentice Juno went ahead this morning. Find her at the rift heart."
+      ],
+      [
+        "Prof. Okoye",
+        "Dig at glowing fossil sites and battle wild dinosaurs for fragments. Bring a full set back to the chamber and we can revive that species."
+      ],
+      [
+        "Prof. Okoye",
+        "The Basin gate is behind me. Good luck, tamer."
+      ]
+    ],
+    "ending": [
+      [
+        "Prof. Okoye",
+        "The readings have dropped to zero. Every rift in the valley sealed the moment Hale's tap broke."
+      ],
+      [
+        "Juno Vale",
+        "And Pyrothrax just lay down, like it was tired. I've never seen anything that big look so calm."
+      ],
+      [
+        "Prof. Okoye",
+        "The rifts were never doors. They were memories. Memories can be gentle, if no one forces them open."
+      ],
+      [
+        "Prof. Okoye",
+        "Two stable Pyrothrax fossil beds remain in the Caldera. If you ever want to wake it properly, it's yours to find."
+      ],
+      [
+        "Prof. Okoye",
+        "Thank you, tamer. The past isn't dead. It was only waiting."
+      ]
+    ]
+  },
+  "npc_dialogue": {
+    "okoye": [
+      {
+        "if": [
+          "game_complete"
+        ],
+        "lines": [
+          [
+            "Prof. Okoye",
+            "Two Pyrothrax fossil beds are glowing in the Caldera's far corners. Six fragments and the chamber can wake it."
+          ],
+          [
+            "Prof. Okoye",
+            "And there are still species missing from your collection. The valley is yours to explore."
+          ]
+        ],
+        "actions": [
+          "start_quest:side_rivals"
+        ]
+      },
+      {
+        "if": [
+          "mesa_cleared"
+        ],
+        "lines": [
+          [
+            "Prof. Okoye",
+            "A tap in the Caldera itself. Corvin Hale was my colleague once. He always said the past was wasted on fossils."
+          ],
+          [
+            "Prof. Okoye",
+            "The Caldera gate is open. Bring your strongest team, and check the Element chart. Flame resists more than you'd think."
+          ]
+        ],
+        "actions": [
+          "start_quest:side_rivals"
+        ]
+      },
+      {
+        "if": [
+          "basin_cleared"
+        ],
+        "actions": [
+          "start_quest:side_rivals"
+        ],
+        "lines": [
+          [
+            "Prof. Okoye",
+            "Juno's report is alarming. Drill marks at a rift. I've unsealed the Mesa gate."
+          ],
+          [
+            "Prof. Okoye",
+            "If you want to sharpen your instincts, beat the valley's rival tamers: Kit, Old Moss and Vex. I'll reward you with something rare."
+          ]
+        ]
+      },
+      {
+        "lines": [
+          [
+            "Prof. Okoye",
+            "The Basin gate is open. Juno is waiting at the rift heart, at the north end of the Basin."
+          ],
+          [
+            "Prof. Okoye",
+            "Wild dinosaurs will challenge you on sight. Win and they drop fossil fragments."
+          ]
+        ]
+      }
+    ],
+    "pip": [
+      {
+        "if": [
+          "quest_done:side_cold"
+        ],
+        "lines": [
+          [
+            "Pip",
+            "A living Frost dinosaur! My freezer sample finally makes sense. Enjoy that Skyrend sample."
+          ]
+        ]
+      },
+      {
+        "actions": [
+          "start_quest:side_cold"
+        ],
+        "lines": [
+          [
+            "Pip",
+            "I'm Pip. I keep the Station running. The terminal next to me lets you choose your team of three and browse your collection."
+          ],
+          [
+            "Pip",
+            "The Station saves your progress automatically when you travel, battle or revive. You can also save from the pause menu."
+          ],
+          [
+            "Pip",
+            "Side project: revive any Frost-type dinosaur and I'll trade you a rare Skyrend sample."
+          ]
+        ]
+      }
+    ],
+    "sol": [
+      {
+        "if": [
+          "quest_done:side_samples"
+        ],
+        "lines": [
+          [
+            "Ranger Sol",
+            "Your survey data is perfect. The glowing sites mark where rift energy soaked into the ground."
+          ]
+        ]
+      },
+      {
+        "actions": [
+          "start_quest:side_samples"
+        ],
+        "lines": [
+          [
+            "Ranger Sol",
+            "Since the rifts opened, the Basin soil is full of fossils. Look for glowing mounds and hold the interact key to dig."
+          ],
+          [
+            "Ranger Sol",
+            "Survey three dig sites for me and I'll share samples from my own finds."
+          ]
+        ]
+      }
+    ],
+    "kit": [
+      {
+        "if": [
+          "trainer:kit"
+        ],
+        "actions": [
+          "battle:kit"
+        ],
+        "lines": [
+          [
+            "Kit Marlow",
+            "Rematch! I've been practising. More power, even more power!"
+          ]
+        ]
+      },
+      {
+        "actions": [
+          "battle:kit"
+        ],
+        "lines": [
+          [
+            "Kit Marlow",
+            "Hey! You're the Station's new tamer? My team can beat anyone. Power moves only!"
+          ]
+        ]
+      }
+    ],
+    "juno": [
+      {
+        "if": [
+          "trainer:juno"
+        ],
+        "lines": [
+          [
+            "Juno Vale",
+            "Tell the Professor the Mesa gate needs opening. I'll keep watching the rift here."
+          ]
+        ]
+      },
+      {
+        "actions": [
+          "battle:juno"
+        ],
+        "lines": [
+          [
+            "Juno Vale",
+            "Took you long enough. The rift heart is behind me, and something is pulling energy out of it."
+          ],
+          [
+            "Juno Vale",
+            "Before I let you near it, show me you can read a battle. Power, Speed, Technique. Let's see which one you lean on."
+          ]
+        ]
+      }
+    ],
+    "moss": [
+      {
+        "if": [
+          "trainer:moss"
+        ],
+        "actions": [
+          "start_quest:side_bet",
+          "battle:moss"
+        ],
+        "lines": [
+          [
+            "Old Moss",
+            "Back for another round? Patience, youngster. Patience."
+          ]
+        ]
+      },
+      {
+        "actions": [
+          "start_quest:side_bet",
+          "battle:moss"
+        ],
+        "lines": [
+          [
+            "Old Moss",
+            "Fifty years I've dug this Mesa. Now the rocks walk about and Syndicate folk drill holes everywhere."
+          ],
+          [
+            "Old Moss",
+            "I'll bet you can't beat three wild ones out here. But first, let's see if you're tough enough to go near that rig."
+          ]
+        ]
+      }
+    ],
+    "brask": [
+      {
+        "if": [
+          "trainer:brask"
+        ],
+        "lines": [
+          [
+            "Foreman Brask",
+            "Rig's dead, alright? Hale doesn't need it. Go bother him in the Caldera."
+          ]
+        ]
+      },
+      {
+        "actions": [
+          "battle:brask"
+        ],
+        "lines": [
+          [
+            "Foreman Brask",
+            "This rig is Cinder Syndicate property. Dr. Hale needs every drop of rift energy we can pump."
+          ],
+          [
+            "Foreman Brask",
+            "Want to shut it down? Break through my wall first."
+          ]
+        ]
+      }
+    ],
+    "rae": [
+      {
+        "if": [
+          "quest_done:side_vents"
+        ],
+        "lines": [
+          [
+            "Scout Rae",
+            "Fire and frost from the same vent. These readings will keep the Station busy for years."
+          ]
+        ]
+      },
+      {
+        "actions": [
+          "start_quest:side_vents"
+        ],
+        "lines": [
+          [
+            "Scout Rae",
+            "Careful. The vents here freeze and burn at the same time. Rift energy does strange things."
+          ],
+          [
+            "Scout Rae",
+            "Survey three Caldera dig sites and I'll pay you in Frostlurker fragments. Hale's up north at the rift."
+          ]
+        ]
+      }
+    ],
+    "vex": [
+      {
+        "if": [
+          "trainer:vex"
+        ],
+        "actions": [
+          "battle:vex"
+        ],
+        "lines": [
+          [
+            "Vex",
+            "Again? Fine. I don't lose twice."
+          ]
+        ]
+      },
+      {
+        "actions": [
+          "battle:vex"
+        ],
+        "lines": [
+          [
+            "Vex",
+            "Hale said you'd come. He also said you'd lose. Don't make him a liar."
+          ]
+        ]
+      }
+    ],
+    "hale": [
+      {
+        "if": [
+          "trainer:hale"
+        ],
+        "lines": [
+          [
+            "Dr. Corvin Hale",
+            "The rift chose to close. I spent my life trying to open the past, and it simply said no."
+          ]
+        ]
+      },
+      {
+        "actions": [
+          "battle:hale"
+        ],
+        "lines": [
+          [
+            "Dr. Corvin Hale",
+            "The Station's tamer. Do you know what a rift is? It is a memory: the world remembering the age before the extinction."
+          ],
+          [
+            "Dr. Corvin Hale",
+            "I am going to make it remember all the way. Pyrothrax is only the first."
+          ],
+          [
+            "Dr. Corvin Hale",
+            "Let me show you a real apex predator."
+          ]
+        ]
+      }
+    ]
+  },
+  "trainer_lines": {
+    "kit": {
+      "win": "Aw, you saw that coming? Take these fragments. I found too many anyway.",
+      "lose": "Ha! Full power wins every time!"
+    },
+    "juno": {
+      "win": "You read me like a field journal. Look at these drill marks. The energy is being piped east, to Shattered Mesa.",
+      "lose": "You telegraphed every move. Watch my patterns, then come back."
+    },
+    "moss": {
+      "win": "Patience and a hard head. You'll do.",
+      "lose": "Rushing never dug up anything worth keeping."
+    },
+    "brask": {
+      "win": "The pump's cracking! Fine. Hale doesn't need this rig. The Caldera tap is already running.",
+      "lose": "You bounced off the wall. Go home."
+    },
+    "vex": {
+      "win": "Tch. Go on, then. See what he's built.",
+      "lose": "Too slow. The Caldera eats slow things."
+    },
+    "hale": {
+      "win": "Impossible. The rift is closing. It's choosing to close.",
+      "lose": "Rest. The past is patient."
+    }
+  }
+}

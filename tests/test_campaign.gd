@@ -1,0 +1,136 @@
+extends "res://tests/test_case.gd"
+
+const Profile = preload("res://src/core/profile.gd")
+const Campaign = preload("res://src/core/campaign.gd")
+const BattleModel = preload("res://src/core/combat/battle_model.gd")
+const DataDB = preload("res://src/core/data_db.gd")
+
+
+func _new_game() -> Profile:
+	var p := Profile.new()
+	p.quests.refresh_auto(p.flags)
+	p.add_dino("emberfang", 5, "starter")
+	Campaign.set_story_flag(p, "starter_revived")
+	return p
+
+
+## A finished battle won against the given enemies.
+func _won(kind: String, trainer_id: String, region: String, enemies: Array, team: Array):
+	var e := BattleModel.build_enemy_team(enemies)
+	var p := BattleModel.build_team_from_instances(team)
+	var m = BattleModel.new(p, e, {"kind": kind, "trainer_id": trainer_id, "region": region, "seed": 1})
+	for c in e:
+		c.hp = 0
+	m.defeated_enemies = e
+	m.result = "victory"
+	for inst in team:
+		m.participants[inst.uid] = true
+	return m
+
+
+func test_new_game_quest_chain_starts() -> void:
+	var p := _new_game()
+	assert_true(p.quests.is_done("main_wake"))
+	assert_true(p.quests.is_active("main_basin"))
+	assert_false(p.quests.states.has("main_mesa"))
+
+
+func test_region_unlocks() -> void:
+	var p := _new_game()
+	assert_true(Campaign.region_unlocked(p, "verdant_basin"))
+	assert_false(Campaign.region_unlocked(p, "shattered_mesa"))
+	assert_false(Campaign.region_unlocked(p, "ember_caldera"))
+	p.set_flag("basin_cleared")
+	assert_true(Campaign.region_unlocked(p, "shattered_mesa"))
+	assert_false(Campaign.region_unlocked(p, "nowhere"))
+
+
+func test_wild_roll_deterministic_and_in_range() -> void:
+	var a := Campaign.roll_wild("shattered_mesa", make_rng(5))
+	var b := Campaign.roll_wild("shattered_mesa", make_rng(5))
+	assert_eq(a, b)
+	var table: Array = DataDB.region("shattered_mesa").wild_table.map(func(e): return e[0])
+	var rng := make_rng(9)
+	for i in 200:
+		var w := Campaign.roll_wild("shattered_mesa", rng)
+		assert_true(w[0] in table)
+		assert_true(int(w[1]) >= 8 and int(w[1]) <= 12)
+
+
+func test_boss_victory_sets_flags_and_advances_story() -> void:
+	var p := _new_game()
+	var m = _won("trainer", "juno", "verdant_basin", [["voltclaw", 7], ["rippletooth", 8]], p.team_instances())
+	var s := Campaign.apply_battle_result(p, m, p.team_instances(), make_rng(1))
+	assert_true(p.has_flag("basin_cleared"))
+	assert_true(p.has_flag("trainer:juno"))
+	assert_true(p.quests.is_done("main_basin"))
+	assert_true(p.quests.is_active("main_mesa"), "next main quest starts")
+	assert_eq(p.fossils.count("boulderdome"), 2)
+	assert_true(int(s.total_xp) > 0)
+	assert_true(p.lead().level > 5, "boss XP levels the lead")
+	# Rewards are first-win only.
+	var m2 = _won("trainer", "juno", "verdant_basin", [["voltclaw", 7]], p.team_instances())
+	Campaign.apply_battle_result(p, m2, p.team_instances(), make_rng(2))
+	assert_eq(p.fossils.count("boulderdome"), 2)
+
+
+func test_wild_victory_drops_fragments_and_counts_for_quests() -> void:
+	var p := _new_game()
+	p.quests.start("side_bet", p.flags)
+	for i in 3:
+		var m = _won("wild", "", "shattered_mesa", [["cragshell", 9]], p.team_instances())
+		Campaign.apply_battle_result(p, m, p.team_instances(), make_rng(i))
+	assert_true(p.fossils.count("cragshell") >= 3)
+	assert_true(p.quests.is_done("side_bet"))
+	assert_true(p.fossils.count("boulderdome") >= 2, "quest reward granted")
+	assert_eq(int(p.stats.wilds_defeated), 3)
+
+
+func test_defeat_gives_nothing() -> void:
+	var p := _new_game()
+	var m = _won("trainer", "juno", "verdant_basin", [["voltclaw", 7]], p.team_instances())
+	m.result = "defeat"
+	Campaign.apply_battle_result(p, m, p.team_instances(), make_rng(1))
+	assert_false(p.has_flag("basin_cleared"))
+	assert_eq(int(p.stats.battles_lost), 1)
+
+
+func test_dig_quest_completes_with_rewards() -> void:
+	var p := _new_game()
+	p.quests.start("side_samples", p.flags)
+	for site in ["b1", "b2", "b3"]:
+		Campaign.dig_site(p, "verdant_basin", site)
+	assert_true(p.quests.is_done("side_samples"))
+	assert_true(p.has_flag("quest_done:side_samples"))
+	assert_eq(p.fossils.count("tidecrest"), 3, "two from sites, one from the reward")
+
+
+func test_rival_quest_credits_earlier_wins() -> void:
+	var p := _new_game()
+	p.set_flag("trainer:kit")
+	p.quests.start("side_rivals", p.flags)
+	var lines: Array = p.quests.objective_lines("side_rivals")
+	assert_true(lines[0].done, "Kit already beaten")
+	assert_false(lines[1].done)
+
+
+func test_revive_quest() -> void:
+	var p := _new_game()
+	p.quests.start("side_cold", p.flags)
+	p.fossils.add("rimehorn", 4)
+	var r := Campaign.revive(p, "rimehorn")
+	assert_true(r.ok)
+	assert_true(p.quests.is_done("side_cold"))
+	assert_eq(p.fossils.count("skyrend"), 2)
+
+
+func test_full_main_story_path() -> void:
+	var p := _new_game()
+	for step in [["juno", "verdant_basin"], ["brask", "shattered_mesa"], ["hale", "ember_caldera"]]:
+		var t := DataDB.trainer(step[0])
+		assert_true(Campaign.region_unlocked(p, step[1]), "%s reachable" % step[1])
+		var m = _won("trainer", step[0], step[1], t.team, p.team_instances())
+		Campaign.apply_battle_result(p, m, p.team_instances(), make_rng(3))
+	assert_true(p.has_flag("game_complete"))
+	for q in ["main_wake", "main_basin", "main_mesa", "main_caldera"]:
+		assert_true(p.quests.is_done(q), "%s complete" % q)

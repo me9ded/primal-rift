@@ -1,0 +1,203 @@
+extends Node
+## Session state: the player profile, settings, saving and the input map.
+## Screen flow lives in src/main.gd; gameplay rules live in src/core.
+
+const DataDB = preload("res://src/core/data_db.gd")
+const Profile = preload("res://src/core/profile.gd")
+const Settings = preload("res://src/core/settings.gd")
+const SaveSystem = preload("res://src/core/save_system.gd")
+const Campaign = preload("res://src/core/campaign.gd")
+const DinoBuilder = preload("res://src/visual/dino_builder.gd")
+const Vfx = preload("res://src/visual/vfx.gd")
+
+signal toast(text: String, kind: String)
+signal profile_changed
+signal settings_changed
+
+var profile = Profile.new()
+var settings = Settings.new()
+var save_path := SaveSystem.DEFAULT_PATH
+var main: Node  # set by main.gd
+var rng := RandomNumberGenerator.new()
+var last_save_error := ""
+var _time_accum := 0.0
+
+const ACTIONS := {
+	"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
+	"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
+	"sprint": [KEY_SHIFT], "interact": [KEY_E, KEY_ENTER], "pause": [KEY_ESCAPE, KEY_P],
+	"menu_team": [KEY_T], "menu_collection": [KEY_C], "menu_fossils": [KEY_F], "menu_quests": [KEY_Q],
+	"card_1": [KEY_1], "card_2": [KEY_2], "card_3": [KEY_3], "card_4": [KEY_4],
+	"card_5": [KEY_5], "card_6": [KEY_6], "card_7": [KEY_7], "card_8": [KEY_8],
+	"camera_left": [KEY_J], "camera_right": [KEY_L],
+}
+const PAD_BUTTONS := {
+	"interact": [JOY_BUTTON_A], "pause": [JOY_BUTTON_START], "sprint": [JOY_BUTTON_LEFT_SHOULDER],
+	"menu_team": [JOY_BUTTON_Y], "menu_collection": [JOY_BUTTON_BACK],
+}
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	rng.randomize()
+	DataDB.ensure_loaded()
+	_register_input()
+	settings.load_file()
+	apply_settings.call_deferred()
+
+
+func _process(delta: float) -> void:
+	if not get_tree().paused:
+		profile.play_time += delta
+
+
+func _register_input() -> void:
+	for action in ACTIONS:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action, 0.2)
+		for key in ACTIONS[action]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = key
+			InputMap.action_add_event(action, ev)
+	for action in PAD_BUTTONS:
+		for b in PAD_BUTTONS[action]:
+			var jb := InputEventJoypadButton.new()
+			jb.button_index = b
+			InputMap.action_add_event(action, jb)
+	var axes := {"move_left": [JOY_AXIS_LEFT_X, -1.0], "move_right": [JOY_AXIS_LEFT_X, 1.0],
+		"move_forward": [JOY_AXIS_LEFT_Y, -1.0], "move_back": [JOY_AXIS_LEFT_Y, 1.0]}
+	for action in axes:
+		var jm := InputEventJoypadMotion.new()
+		jm.axis = axes[action][0]
+		jm.axis_value = axes[action][1]
+		InputMap.action_add_event(action, jm)
+
+
+# ----------------------------------------------------------------- settings
+
+func setting(key: String):
+	return settings.values.get(key, Settings.DEFAULTS.get(key))
+
+
+func set_setting(key: String, value) -> void:
+	settings.values[key] = value
+	apply_settings()
+	settings.save_file()
+
+
+func apply_settings() -> void:
+	var v: Dictionary = settings.values
+	Audio.set_volume("Master", float(v.master_volume))
+	Audio.set_volume("Music", float(v.music_volume))
+	Audio.set_volume("SFX", float(v.sfx_volume))
+	if not DisplayServer.get_name() == "headless":
+		var want_fs: bool = v.fullscreen
+		var mode := DisplayServer.window_get_mode()
+		var is_fs := mode in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+		if want_fs != is_fs:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if want_fs else DisplayServer.WINDOW_MODE_WINDOWED)
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if v.vsync else DisplayServer.VSYNC_DISABLED)
+	var vp := get_viewport()
+	vp.scaling_3d_scale = float(v.render_scale)
+	vp.msaa_3d = Viewport.MSAA_2X if int(v.shadows) >= 2 else Viewport.MSAA_DISABLED
+	var shadow_sizes := [0, 1024, 2048, 4096]
+	RenderingServer.directional_shadow_atlas_set_size(maxi(512, shadow_sizes[int(v.shadows)]), true)
+	DinoBuilder.outlines_enabled = bool(v.outlines)
+	Vfx.quality = 0.6 if int(v.shadows) <= 1 else 1.0
+	settings_changed.emit()
+
+
+## Shadow toggle and glow helper for scenes that build lights/environments.
+func configure_sun(sun: DirectionalLight3D) -> void:
+	var q := int(setting("shadows"))
+	sun.shadow_enabled = q > 0
+	sun.directional_shadow_max_distance = [0.0, 30.0, 45.0, 70.0][q]
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if q <= 1 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+
+
+func configure_environment(env: Environment) -> void:
+	env.glow_enabled = bool(setting("glow"))
+
+
+# -------------------------------------------------------------------- saves
+
+func has_save() -> bool:
+	return SaveSystem.exists(save_path)
+
+
+func new_game() -> void:
+	profile = Profile.new()
+	profile.region = DataDB.campaign.get("start", {}).get("region", "hub")
+	profile.quests.refresh_auto(profile.flags)
+	profile_changed.emit()
+
+
+## Returns "" on success or an error message.
+func load_game() -> String:
+	var r := SaveSystem.read_save(save_path, func(d): return Profile.new().load_dict(d))
+	if not r.ok:
+		last_save_error = r.error
+		return r.error
+	var p = Profile.new()
+	var err: String = p.load_dict(r.data)
+	if err != "":
+		return err
+	profile = p
+	profile.quests.refresh_auto(profile.flags)
+	if r.source == "backup":
+		notify("Main save was damaged. Loaded the backup save.", "warn")
+	profile_changed.emit()
+	return ""
+
+
+func save_game(silent: bool = false) -> bool:
+	if not profile.has_flag("starter_revived"):
+		return false  # nothing worth saving before the first revival
+	var r := SaveSystem.save(profile.to_dict(), save_path)
+	if r.ok:
+		last_save_error = ""
+		if not silent:
+			notify("Progress saved", "save")
+		return true
+	last_save_error = r.error
+	notify("Save failed: " + r.error, "error")
+	return false
+
+
+func save_summary() -> Dictionary:
+	var r := SaveSystem.read_save(save_path)
+	if not r.ok:
+		return {}
+	var d: Dictionary = r.data
+	var roster: Array = d.get("roster", [])
+	var region_id := String(d.get("region", "hub"))
+	return {"region": DataDB.region(region_id).get("name", region_id), "dinos": roster.size(),
+		"play_time": float(d.get("play_time", 0.0)), "complete": "game_complete" in d.get("flags", [])}
+
+
+func notify(text: String, kind: String = "info") -> void:
+	toast.emit(text, kind)
+	if kind == "save":
+		Audio.sfx("save", -6.0)
+	elif kind == "quest":
+		Audio.sfx("quest", -2.0)
+
+
+## Announce quests that just completed and their rewards.
+func announce_quests(done: Array) -> void:
+	for qid in done:
+		var q := DataDB.quest(qid)
+		notify("Quest complete: %s" % q.get("title", qid), "quest")
+		var r: Dictionary = q.get("rewards", {})
+		var bits: Array = []
+		for sp in r.get("fragments", {}):
+			bits.append("%d %s fragment%s" % [r.fragments[sp], DataDB.get_species(sp).get("name", sp), "s" if int(r.fragments[sp]) > 1 else ""])
+		if int(r.get("xp", 0)) > 0:
+			bits.append("%d team XP" % int(r.xp))
+		if bits.size() > 0:
+			notify("Reward: " + ", ".join(bits), "reward")
+
+
+static func format_time(seconds: float) -> String:
+	var s := int(seconds)
+	return "%d:%02d:%02d" % [s / 3600, (s / 60) % 60, s % 60]

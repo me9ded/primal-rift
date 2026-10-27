@@ -1,0 +1,36 @@
+{
+  "order": ["tide", "flame", "frost", "nature", "stone", "thunder"],
+  "names": {
+    "flame": "Flame", "tide": "Tide", "thunder": "Thunder",
+    "stone": "Stone", "nature": "Nature", "frost": "Frost"
+  },
+  "colors": {
+    "flame": "#ff6a2c", "tide": "#2f9cff", "thunder": "#ffd23a",
+    "stone": "#c08a52", "nature": "#56c25a", "frost": "#9fe3ff"
+  },
+  "strong_multiplier": 1.4,
+  "weak_multiplier": 0.7,
+  "same_multiplier": 0.9,
+  "strong_against": {
+    "tide":    ["flame", "frost"],
+    "flame":   ["frost", "nature"],
+    "frost":   ["nature", "stone"],
+    "nature":  ["stone", "thunder"],
+    "stone":   ["thunder", "tide"],
+    "thunder": ["tide", "flame"]
+  },
+  "reasons": {
+    "tide>flame": "Tide douses Flame",
+    "tide>frost": "Warm currents thaw Frost",
+    "flame>frost": "Flame melts Frost",
+    "flame>nature": "Flame scorches Nature",
+    "frost>nature": "Frost withers Nature",
+    "frost>stone": "Frost cracks Stone",
+    "nature>stone": "Roots split Stone",
+    "nature>thunder": "Wet canopy dampens Thunder",
+    "stone>thunder": "Stone grounds Thunder",
+    "stone>tide": "Stone walls break the Tide",
+    "thunder>tide": "Thunder electrifies Tide",
+    "thunder>flame": "Storm rain smothers Flame"
+  }
+}
