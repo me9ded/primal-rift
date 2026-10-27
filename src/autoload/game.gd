@@ -235,7 +235,7 @@ func new_game() -> void:
 
 ## Returns "" on success or an error message.
 func load_game() -> String:
-	var r := SaveSystem.read_save(save_path, func(d): return Profile.new().load_dict(d))
+	var r := SaveSystem.read_save(save_path, _save_validator)
 	if not r.ok:
 		last_save_error = r.error
 		return r.error
@@ -254,7 +254,9 @@ func load_game() -> String:
 func save_game(silent: bool = false) -> bool:
 	if not profile.has_flag("starter_revived"):
 		return false  # nothing worth saving before the first revival
-	var r := SaveSystem.save(profile.to_dict(), save_path)
+	var r := SaveSystem.save(profile.to_dict(), save_path, _save_validator)
+	for kept in r.get("kept", []):
+		notify("An unreadable save was kept as %s" % String(kept).get_file(), "warn")
 	if r.ok:
 		last_save_error = ""
 		if not silent:
@@ -265,8 +267,13 @@ func save_game(silent: bool = false) -> bool:
 	return false
 
 
+## "" when `d` is a save this version of the game can load.
+static func _save_validator(d) -> String:
+	return Profile.new().load_dict(d)
+
+
 func save_summary() -> Dictionary:
-	var r := SaveSystem.read_save(save_path)
+	var r := SaveSystem.read_save(save_path, _save_validator)
 	if not r.ok:
 		return {}
 	var d: Dictionary = r.data

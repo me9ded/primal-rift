@@ -3,6 +3,7 @@ extends RefCounted
 ## which are active or complete and counts objective progress from game events.
 
 const DataDB = preload("res://src/core/data_db.gd")
+const SaveValues = preload("res://src/core/save_values.gd")
 
 ## quest_id -> {"state": "active"|"done", "progress": Array[int]}
 var states: Dictionary = {}
@@ -151,15 +152,17 @@ func load_dict(d) -> void:
 	if typeof(d) != TYPE_DICTIONARY:
 		return
 	for id in d:
-		var q := DataDB.quest(String(id))
 		var entry = d[id]
-		if q.is_empty() or typeof(entry) != TYPE_DICTIONARY:
+		if typeof(id) != TYPE_STRING or typeof(entry) != TYPE_DICTIONARY:
 			continue
-		var st := String(entry.get("state", "active"))
+		var q := DataDB.quest(id)
+		if q.is_empty():
+			continue
+		var st := SaveValues.to_str(entry.get("state"), "active")
 		if not st in ["active", "done"]:
 			st = "active"
 		var prog: Array = []
-		var saved = entry.get("progress", [])
+		var saved := SaveValues.to_array(entry.get("progress"))
 		for i in q.get("objectives", []).size():
-			prog.append(int(saved[i]) if typeof(saved) == TYPE_ARRAY and i < saved.size() else 0)
-		states[String(id)] = {"state": st, "progress": prog}
+			prog.append(max(0, SaveValues.to_int(saved[i])) if i < saved.size() else 0)
+		states[id] = {"state": st, "progress": prog}

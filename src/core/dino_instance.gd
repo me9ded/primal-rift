@@ -4,6 +4,7 @@ extends RefCounted
 
 const DataDB = preload("res://src/core/data_db.gd")
 const Stats = preload("res://src/core/stats.gd")
+const SaveValues = preload("res://src/core/save_values.gd")
 
 var uid := ""
 var species_id := ""
@@ -42,16 +43,17 @@ func to_dict() -> Dictionary:
 func load_dict(d) -> bool:
 	if typeof(d) != TYPE_DICTIONARY:
 		return false
-	var sp := String(d.get("species", ""))
-	if DataDB.get_species(sp).is_empty():
+	var sp := SaveValues.to_str(d.get("species"))
+	if sp == "" or DataDB.get_species(sp).is_empty():
 		return false
-	uid = String(d.get("uid", ""))
-	if uid == "":
+	var id := SaveValues.to_str(d.get("uid"))
+	if id == "":
 		return false
+	uid = id
 	species_id = sp
-	nickname = String(d.get("nickname", ""))
-	level = clampi(int(d.get("level", 1)), 1, Stats.max_level())
-	xp = max(0, int(d.get("xp", 0)))
-	origin = String(d.get("origin", ""))
-	battles_won = max(0, int(d.get("battles_won", 0)))
+	nickname = SaveValues.to_str(d.get("nickname"))
+	level = clampi(SaveValues.to_int(d.get("level"), 1), 1, Stats.max_level())
+	xp = max(0, SaveValues.to_int(d.get("xp")))
+	origin = SaveValues.to_str(d.get("origin"))
+	battles_won = max(0, SaveValues.to_int(d.get("battles_won")))
 	return true
