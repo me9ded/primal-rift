@@ -273,3 +273,13 @@ func test_battle_rewards_apply_once_per_battle() -> void:
 	Campaign.apply_battle_result(p, lost, p.team_instances(), make_rng(3))
 	Campaign.apply_battle_result(p, lost, p.team_instances(), make_rng(3))
 	assert_eq(int(p.stats.battles_lost), 1, "a loss is counted once")
+
+
+func test_new_dinosaurs_start_within_the_level_range() -> void:
+	var Stats = load("res://src/core/stats.gd")
+	var p := _new_game()
+	p.fossils.add("tidecrest", 10)
+	var r := Campaign.revive(p, "tidecrest", 999)
+	assert_true(r.ok)
+	assert_eq(r.instance.level, Stats.max_level(), "a level override can't exceed the cap")
+	assert_eq(p.add_dino("tidecrest", -4, "test").level, 1)

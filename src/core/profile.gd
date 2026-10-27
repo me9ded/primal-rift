@@ -7,6 +7,7 @@ const DinoInstance = preload("res://src/core/dino_instance.gd")
 const FossilInventory = preload("res://src/core/fossil_inventory.gd")
 const QuestLog = preload("res://src/core/quest_log.gd")
 const SaveValues = preload("res://src/core/save_values.gd")
+const Stats = preload("res://src/core/stats.gd")
 
 const SAVE_VERSION := 1
 const MAX_TEAM := 3
@@ -55,7 +56,7 @@ func lead():
 
 
 func add_dino(species_id: String, level: int, origin: String):
-	var d = DinoInstance.new(new_uid(), species_id, level, origin)
+	var d = DinoInstance.new(new_uid(), species_id, clampi(level, 1, Stats.max_level()), origin)
 	roster.append(d)
 	seen_species[species_id] = true
 	if team.size() < MAX_TEAM:
