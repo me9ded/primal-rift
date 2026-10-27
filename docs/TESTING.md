@@ -22,20 +22,20 @@ GitHub Dependabot alerts and security updates are enabled for this repository. `
 
 `scripts/test.sh` runs import, validation, unit tests and both smoke tests, and exits non-zero if any of them fail.
 
-### Unit tests (102)
+### Unit tests (122)
 
 | File | Tests | Focus |
 |---|---|---|
 | `test_combat.gd` | 24 | The category triangle, clashes and first strike, Brace and Guard Break, element advantage, bounded level difference, seeded determinism, damage cap, Energy and cooldowns, statuses (burn, shock, guaranteed, blocked by Brace), stat floor, recoil, heal and drain, multi-hit |
 | `test_battle_model.gd` | 10 | State flow and the duplicate-input guard, invalid actions rejected, every card plus Brace offered, random battles always finish, enemy switch-in after a KO, simultaneous KO is a draw, flee only from wild battles, XP participants |
 | `test_ai.gd` | 8 | Always-legal choices, prediction from revealed history, tactical / wild / defensive personalities, boss phase change, taking lethal opportunities, and that the AI's choice is unaffected by the player's pending pick |
-| `test_campaign.gd` | 10 | Quest chain start, region unlocks, deterministic wild rolls, boss victories advancing the story, wild drops, defeat gives nothing, dig/rival/revive quests, the full main story path |
+| `test_campaign.gd` | 17 | Quest chain start, region unlocks, deterministic wild rolls, boss victories advancing the story, wild drops, defeat gives nothing, dig/rival/revive quests, the full main story path, relic rewards and level-ups, quest XP level-ups (digs, story flags, and folded into battle results), battle rewards applied once, new dinosaurs within the level range |
 | `test_data.gd` | 11 | Data loads; every species, the player and every NPC has a forged model; at least 12 species with valid fields; standard moves cover all three categories; move, campaign and dialogue references resolve; signatures cost Energy and have cooldowns; no two species share an identical model; every species is obtainable |
 | `test_dialogue.gd` | 6 | Branch selection by flags, dialogue actions, NPC markers, trainer configs |
 | `test_elements.gd` | 6 | Six elements, each with two strengths, two weaknesses and one neutral; antisymmetric matchups; multipliers; every strong pair has a written reason |
 | `test_fossils.gd` | 10 | Fragment requirements by rarity, incomplete fossils can't be revived, revival consumes fragments, duplicates get unique uids, revive level, legendary lock, dig sites once, gated rare sites, team validation |
 | `test_progression.gd` | 8 | XP curve, level-ups, move unlocks, XP sharing |
-| `test_save.gd` | 9 | Round trip, backup on second save, corrupt main file falls back to backup, both corrupt reports an error without crashing, missing file, bad version rejected, repair of bad entries, non-dictionary rejected, settings round trip |
+| `test_save.gd` | 14 | Round trip, backup on second save, corrupt main file falls back to backup, both corrupt reports an error without crashing, missing file, bad version rejected, repair of bad entries, non-dictionary rejected, settings round trip, every field set to 12 wrongly typed values never aborts a load, wrong types fall back to defaults, a rejected save changes nothing, a corrupt main is kept aside without replacing a good backup, a newer-version save is never deleted by saving |
 
 ### Full game smoke test (48 checks)
 
@@ -67,6 +67,55 @@ Plays through the real main scene using only simulated Xbox controller events (n
 - Settings through the pause menu: the D-pad reaches it, adjusts a slider, and **B** leaves.
 - Battle: a card has focus, the D-pad changes card, **Menu** opens the battle pause and **B** resumes, **A** plays a card and the round resolves, **X** runs.
 - A key press switches prompts back to the keyboard; a controller disconnect opens the pause menu.
+
+### Touch smoke test (`tests/smoke_touch.gd`, needs a window)
+
+Plays the real main scene with simulated `InputEventScreenTouch` / `ScreenDrag` events only (34 checks): taps through the title menu, dialogue and starter; the move stick and a camera drag with two fingers at once; partial push walks, rim push sprints, lifting releases; double-tap recentres the camera; the context action button appears next to an interactable and interacts; Map and Menu buttons open their screens and their Close / Resume buttons close them; in a battle with phone-like safe-area insets, the HUD sits inside them, MENU pauses, a tapped card plays and RUN escapes; a key press hides the touch controls. Headless Godot drops all pointer input to the GUI (even `push_input`), so `scripts/test.sh` runs this one in a window and reports it as skipped where there is no display (CI).
+
+### Knockout finishers
+
+`tests/test_finisher.gd` (7 tests) checks the rules in `src/core/combat/finisher_rules.gd`, that the battle model tags the deciding blow and emits `round_resolved`, `battle_decided` and `finisher_triggered` once each in that order (16 simulated battles), species `finisher` overrides, and that marking changes nothing but the tag. `tests/smoke_battle.gd` also checks the scene's `finisher_started` / `finisher_finished` signals: one of each per finisher, matching the model, reporting the skip and the mid-finisher teardown. Earlier checks: the trigger rules (only the blow that ends a battle, none for draws or status knockouts), that every species maps to an existing choreography, and replays 12 simulated battles to confirm at most one finisher each and that finding it changes no events. `tests/smoke_battle.gd` (now 5 battles) checks in the real scene that each battle finishes exactly once with at most one finisher, skips one with a controller press during its slow motion (target ends down, HP bar updated, time scale restored), and frees a battle mid slow motion (time scale restored). Every body plan's finisher was also captured frame by frame with `tools/finisher_view.gd` and inspected.
+
+## Run with the gameplay systems work (2026-10-27, branch `claude/gameplay-systems`)
+
+```
+== Validate project
+Validated 91 files, 0 problems
+== Unit tests
+122 tests, 8395 assertions, 0 failed (1.19s)
+== Battle scene smoke test
+SMOKE BATTLE: PASS (5 battles, 4 finishers)
+== Full game smoke test
+SMOKE GAME: PASS
+== Controller smoke test
+SMOKE PAD: PASS
+== Touch smoke test (windowed)
+SMOKE TOUCH: PASS
+ALL CHECKS PASSED
+```
+
+In the two runs before this one, the touch test failed at its first tap ("a
+touch switches the game to touch controls"), and failed the same way on
+commit `6053c09`. The window wasn't receiving the simulated input; the run
+above passed with no code change in between.
+
+## Run with the iOS and finisher work (2026-10-27, branch `claude/ios-finishers`)
+
+```
+== Validate project
+Validated 89 files, 0 problems
+== Unit tests
+109 tests, 7200 assertions, 0 failed (1.12s)
+== Battle scene smoke test
+SMOKE BATTLE: PASS (5 battles, 4 finishers)
+== Full game smoke test
+SMOKE GAME: PASS
+== Controller smoke test
+SMOKE PAD: PASS
+== Touch smoke test (windowed)
+SMOKE TOUCH: PASS
+ALL CHECKS PASSED
+```
 
 ## Last run (2026-10-27, macOS 27, Apple M2 MacBook Air 8 GB, Godot 4.7.2 stable)
 
@@ -126,6 +175,7 @@ The cost scales with pixels: a full-screen window on a 2560×1664 display render
 
 - **Exported builds.** Export templates are not installed, so `scripts/export.sh` has never produced a build. Only `godot --path .` (the editor binary running the project) was launched.
 - **Windows and Linux.** Not run at all.
+- **iOS.** No iOS export, Xcode build or iPhone run has happened (no Xcode, export templates or signing identity on the development Mac). Touch was tested with simulated events on macOS, safe areas with simulated insets. Mobile performance was measured on the M2 at the iPhone's resolution, not on a phone. See `docs/IOS.md`.
 - **Gamepad, partly.** `tests/smoke_pad.gd` drives the whole game with simulated Xbox events (see above). With a physical Xbox Series X controller (vendor 1118, product 2835) connected, a probe confirmed that real RB and LB presses reached the `menu_fossils` and `sprint` actions and that stick drift at rest stays under 0.04, inside the 0.2 default dead zone. Nobody has played a full session on the physical controller, so stick feel and vibration strength were not judged by hand.
 - **Forward+ / Compatibility renderers, other resolutions, fullscreen toggling and HiDPI scaling:** not systematically tested.
 - **A full human playthrough.** The campaign was exercised by the smoke test (which sets story flags directly to reach later regions) and by the scripted tour. Nobody played it start to finish by hand, so difficulty pacing between bosses is based on the balance simulator, not on play.

@@ -151,3 +151,122 @@ func test_settings_round_trip() -> void:
 	var u := Settings.new()
 	u.load_file("user://tests/does_not_exist.cfg")
 	assert_near(u.values.master_volume, 0.8, 0.001, "defaults when missing")
+
+
+## Any JSON type where a number, string or list is expected: the load
+## finishes (no script error halfway) and either repairs or rejects.
+func test_wrongly_typed_values_never_abort_a_load() -> void:
+	var base := _filled().to_dict()
+	var junk := [null, true, -3, 2.5, "x", "7", [], [1, "a"], {}, {"a": 1}, NAN, INF]
+	var keys := base.keys()
+	for k in keys:
+		for j in junk:
+			var d: Dictionary = base.duplicate(true)
+			d[k] = j
+			var r = Profile.new().load_dict(d)
+			assert_eq(typeof(r), TYPE_STRING, "load finished with %s = %s" % [k, str(j)])
+	# Inside nested entries too.
+	for field in ["uid", "species", "level", "xp", "nickname", "battles_won"]:
+		for j in junk:
+			var d: Dictionary = base.duplicate(true)
+			d.roster[0][field] = j
+			var r = Profile.new().load_dict(d)
+			assert_eq(typeof(r), TYPE_STRING, "roster[0].%s = %s" % [field, str(j)])
+	for j in junk:
+		var d: Dictionary = base.duplicate(true)
+		d.fossils["voltclaw"] = j
+		d.quests["side_samples"] = {"state": j, "progress": [j, j]}
+		d.stats["battles_won"] = j
+		d.position = [j, j, j]
+		var r = Profile.new().load_dict(d)
+		assert_eq(r, "", "nested junk %s is repaired" % str(j))
+
+
+func test_wrong_types_fall_back_to_defaults() -> void:
+	var d := _filled().to_dict()
+	d.roster[0].level = [9]
+	d.roster[0].xp = {"a": 1}
+	d.stats.battles_won = "lots"
+	d.position = ["a", {}, 3]
+	d.play_time = [1]
+	d.next_uid = "zz"
+	d.fossils["voltclaw"] = [2]
+	var q := Profile.new()
+	assert_eq(q.load_dict(d), "")
+	assert_eq(q.roster[0].level, 1, "unreadable level -> 1")
+	assert_eq(q.roster[0].xp, 0)
+	assert_eq(q.stats.battles_won, 0)
+	assert_eq(q.position, Vector3(0, 0, 3))
+	assert_eq(q.play_time, 0.0)
+	assert_eq(q.fossils.count("voltclaw"), 0)
+	var fresh = q.new_uid()
+	assert_true(q.get_instance(fresh) == null, "new uids don't collide after a bad next_uid")
+
+
+func test_failed_load_leaves_profile_unchanged() -> void:
+	var p := _filled()
+	var before := JSON.stringify(p.to_dict())
+	assert_true(p.load_dict({"version": 99, "roster": []}) != "")
+	assert_true(p.load_dict({"version": 1, "roster": [], "flags": ["starter_revived"]}) != "")
+	assert_eq(JSON.stringify(p.to_dict()), before, "a rejected save changes nothing")
+
+
+func _files_with(prefix: String) -> Array:
+	var out: Array = []
+	for f in DirAccess.get_files_at(PATH.get_base_dir()):
+		if f.begins_with(prefix):
+			out.append(f)
+	return out
+
+
+func _clear_unreadable() -> void:
+	for f in _files_with(PATH.get_file() + ".unreadable"):
+		DirAccess.remove_absolute(PATH.get_base_dir().path_join(f))
+
+
+func test_corrupt_main_is_kept_and_does_not_replace_a_good_backup() -> void:
+	SaveSystem.delete(PATH)
+	_clear_unreadable()
+	var p := _filled()
+	SaveSystem.save(p.to_dict(), PATH)
+	SaveSystem.save(p.to_dict(), PATH)  # main + good backup
+	_write_raw(PATH, "{ broken")
+	p.play_time = 999.0
+	var r := SaveSystem.save(p.to_dict(), PATH)
+	assert_true(r.ok)
+	assert_eq(r.kept.size(), 1, "the damaged file is kept aside")
+	assert_eq(FileAccess.get_file_as_string(r.kept[0]), "{ broken")
+	var bak := SaveSystem._read_json(PATH + ".bak")
+	assert_true(bak.ok, "the good backup survived")
+	_write_raw(PATH, "{ broken again")
+	var back := SaveSystem.read_save(PATH)
+	assert_eq(back.source, "backup", "and is still there to fall back on")
+	SaveSystem.delete(PATH)
+	_clear_unreadable()
+
+
+## A save from a newer build parses but doesn't validate. Saving over it
+## (new game) moves it aside instead of rotating it out of existence.
+func test_newer_version_save_is_never_deleted_by_saving() -> void:
+	SaveSystem.delete(PATH)
+	_clear_unreadable()
+	var validator := func(d): return Profile.new().load_dict(d)
+	var future := JSON.stringify({"version": 99, "roster": [], "secret": "keep me"})
+	_write_raw(PATH, future)
+	_write_raw(PATH + ".bak", future)
+	var p := _filled()
+	var r := SaveSystem.save(p.to_dict(), PATH, validator)
+	assert_true(r.ok)
+	assert_eq(r.kept.size(), 1, "main moved aside")
+	r = SaveSystem.save(p.to_dict(), PATH, validator)
+	assert_true(r.ok)
+	assert_eq(r.kept.size(), 1, "old backup moved aside, not deleted")
+	r = SaveSystem.save(p.to_dict(), PATH, validator)
+	assert_eq(r.kept.size(), 0, "normal rotation once both are good")
+	var found := 0
+	for f in _files_with(PATH.get_file() + ".unreadable"):
+		if FileAccess.get_file_as_string(PATH.get_base_dir().path_join(f)) == future:
+			found += 1
+	assert_eq(found, 2, "both copies of the newer save still exist")
+	SaveSystem.delete(PATH)
+	_clear_unreadable()

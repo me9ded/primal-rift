@@ -17,9 +17,15 @@ const Vfx = preload("res://src/visual/vfx.gd")
 const EnvKit = preload("res://src/world/env_kit.gd")
 const ArenaBuilder = preload("res://src/world/arena_builder.gd")
 const BattleUI = preload("res://src/battle/battle_ui.gd")
+const Finisher = preload("res://src/battle/finisher.gd")
+const FinisherRules = preload("res://src/core/combat/finisher_rules.gd")
 const UI = preload("res://src/ui/ui_kit.gd")
 
 signal finished(outcome: Dictionary)
+## A finisher cinematic starts / ends (only when the Finishers setting
+## shows it). `skipped`: the player skipped it, or the battle was torn down.
+signal finisher_started(attacker_side: String, target_side: String, finisher_id: String)
+signal finisher_finished(finisher_id: String, skipped: bool)
 
 const SPACING_MIN := 5.4
 
@@ -32,6 +38,7 @@ var slots := {"a": Vector3(-2.7, 0, 0), "b": Vector3(2.7, 0, 0)}
 var enemy_reads: Array = []
 var auto_play := false  # tests: pick cards automatically
 var auto_continue := true  # with auto_play: also dismiss the results screen
+var auto_speed := 8.0  # with auto_play: battle speed
 var summary: Dictionary = {}
 var _busy := false
 var _shake := 0.0
@@ -41,6 +48,10 @@ var _ended := false
 var _team_instances: Array = []
 var _floor: ShaderMaterial  # forged arenas: rune circle tinted per element
 var _floor_rune := Color(0, 0, 0, 0)
+var finisher  # the knockout finisher while it plays (finisher.gd)
+var finishers_played := 0  # per battle; read by tests
+var _finisher_ko := ""  # side the finisher knocked down
+var _finisher_open := false  # finisher_started sent, finisher_finished not yet
 
 
 func setup(p_config: Dictionary) -> void:
@@ -58,6 +69,9 @@ func _ready() -> void:
 	add_child(ui)
 	ui.card_chosen.connect(_on_card)
 	ui.run_requested.connect(_on_run)
+	ui.pause_requested.connect(func():
+		if not _ended and Game.main and not auto_play:
+			Game.main.open_screen("pause"))
 	ui.result_action.connect(_on_result_action)
 	var boss: bool = DataDB.trainer(String(config.get("trainer_id", ""))).get("boss", false)
 	Audio.music("boss" if boss else "battle", 0.6)
@@ -67,6 +81,10 @@ func _ready() -> void:
 func _start() -> void:
 	_ended = false
 	_busy = true
+	finisher = null
+	_finisher_open = false
+	finishers_played = 0
+	_finisher_ko = ""
 	enemy_reads.clear()
 	summary = {}
 	_team_instances = Game.profile.team_instances()
@@ -238,7 +256,7 @@ func _wait(t: float) -> void:
 
 
 func _speed() -> float:
-	return 8.0 if auto_play else float(Game.setting("battle_speed"))
+	return auto_speed if auto_play else float(Game.setting("battle_speed"))
 
 
 func _refresh_plates() -> void:
@@ -338,6 +356,11 @@ func _auto_pick() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if finisher and finisher.active:
+		if _is_skip(event):
+			get_viewport().set_input_as_handled()
+			finisher.skip()
+		return
 	if event.is_action_pressed("pause") and not _ended and Game.main and not auto_play:
 		get_viewport().set_input_as_handled()
 		Game.main.open_screen("pause")
@@ -352,6 +375,25 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("battle_run") and ui.run_button.visible:
 		get_viewport().set_input_as_handled()
 		_on_run()
+
+
+## Any deliberate press skips a finisher: tap, click, A / Enter, B / Esc,
+## Menu.
+func _is_skip(event: InputEvent) -> bool:
+	if event is InputEventScreenTouch:
+		return event.pressed
+	if event is InputEventMouseButton:
+		return event.pressed and event.button_index == MOUSE_BUTTON_LEFT
+	for a in ["ui_accept", "interact", "ui_cancel", "pause"]:
+		if event.is_action_pressed(a):
+			return true
+	return false
+
+
+func _exit_tree() -> void:
+	if finisher:
+		finisher.abort()  # its slow motion never outlives the battle
+		_report_finisher_end()
 
 
 func _on_card(action_id: String) -> void:
@@ -391,11 +433,38 @@ func _after_round() -> void:
 # --------------------------------------------------------------- playback
 
 func _play_events(events: Array) -> void:
-	for ev in events:
+	var fin := -1
+	if finishers_played == 0 and int(Game.setting("finishers")) > 0:
+		fin = FinisherRules.marked(events)
+	for i in events.size():
 		if not is_inside_tree():
 			return
-		await _play_event(ev)
+		if i == fin:
+			await _play_finisher(events[i])
+		else:
+			await _play_event(events[i])
 	_refresh_plates()
+
+
+## The battle-ending blow as a cinematic (see finisher.gd). Runs at most
+## once per battle; the model's result is already final.
+func _play_finisher(ev: Dictionary) -> void:
+	ui.add_log(String(ev.get("text", "")))
+	finishers_played += 1
+	_finisher_ko = ev.target
+	finisher = Finisher.new(self, ev)
+	_finisher_open = true
+	finisher_started.emit(ev.side, ev.target, finisher.style[0])
+	await finisher.play()
+	_report_finisher_end()
+	finisher = null
+
+
+## finisher_finished, exactly once per finisher_started.
+func _report_finisher_end() -> void:
+	if finisher and _finisher_open:
+		_finisher_open = false
+		finisher_finished.emit(finisher.style[0], finisher.skipped)
 
 
 func _play_event(ev: Dictionary) -> void:
@@ -477,6 +546,11 @@ func _play_event(ev: Dictionary) -> void:
 		"status_end":
 			ui.set_statuses(ev.side, _combatant(ev.side))
 		"faint":
+			if ev.side == _finisher_ko:
+				# already down: the finisher played the fall
+				ui.banner("KNOCKED OUT", String(ev.text), UI.BAD, 0.7, true)
+				await _wait(0.6)
+				return
 			Audio.sfx("faint")
 			rigs[ev.side].defeat()
 			shake(0.6)

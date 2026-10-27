@@ -6,6 +6,8 @@ const DataDB = preload("res://src/core/data_db.gd")
 const DinoInstance = preload("res://src/core/dino_instance.gd")
 const FossilInventory = preload("res://src/core/fossil_inventory.gd")
 const QuestLog = preload("res://src/core/quest_log.gd")
+const SaveValues = preload("res://src/core/save_values.gd")
+const Stats = preload("res://src/core/stats.gd")
 
 const SAVE_VERSION := 1
 const MAX_TEAM := 3
@@ -54,7 +56,7 @@ func lead():
 
 
 func add_dino(species_id: String, level: int, origin: String):
-	var d = DinoInstance.new(new_uid(), species_id, level, origin)
+	var d = DinoInstance.new(new_uid(), species_id, clampi(level, 1, Stats.max_level()), origin)
 	roster.append(d)
 	seen_species[species_id] = true
 	if team.size() < MAX_TEAM:
@@ -115,66 +117,76 @@ func to_dict() -> Dictionary:
 
 
 ## Validates and loads. Repairs what it can (unknown species dropped, team
-## rebuilt if empty). Returns "" on success or an error message.
+## rebuilt if empty, wrongly typed values replaced by defaults). Returns ""
+## on success or an error message; on error the profile is left unchanged.
 func load_dict(d) -> String:
 	if typeof(d) != TYPE_DICTIONARY:
 		return "Save is not a dictionary"
-	var version := int(d.get("version", 0))
+	var version := SaveValues.to_int(d.get("version"))
 	if version <= 0 or version > SAVE_VERSION:
 		return "Unsupported save version %d" % version
 	if typeof(d.get("roster")) != TYPE_ARRAY:
 		return "Save has no roster"
-	roster = []
+	var new_roster: Array = []
 	var uids := {}
 	for entry in d.roster:
 		var inst = DinoInstance.new()
 		if inst.load_dict(entry) and not uids.has(inst.uid):
-			roster.append(inst)
+			new_roster.append(inst)
 			uids[inst.uid] = true
-	var flag_list = _as_array(d.get("flags", []))
-	if roster.is_empty() and flag_list.has("starter_revived"):
+	var flag_list := _strings(d.get("flags"))
+	if new_roster.is_empty() and flag_list.has("starter_revived"):
 		return "Save roster is empty"
+	# Nothing below can fail, so the profile only changes on success.
+	roster = new_roster
 	team = []
-	for u in _as_array(d.get("team", [])):
-		if uids.has(String(u)) and not String(u) in team and team.size() < MAX_TEAM:
-			team.append(String(u))
+	for u in _strings(d.get("team")):
+		if uids.has(u) and not u in team and team.size() < MAX_TEAM:
+			team.append(u)
 	if team.is_empty():
 		for inst in roster.slice(0, MAX_TEAM):
 			team.append(inst.uid)
+	fossils = FossilInventory.new()
 	fossils.load_dict(d.get("fossils", {}))
+	quests = QuestLog.new()
 	quests.load_dict(d.get("quests", {}))
 	flags = {}
 	for f in flag_list:
-		flags[String(f)] = true
+		flags[f] = true
 	dug_sites = {}
-	for s in _as_array(d.get("dug_sites", [])):
-		dug_sites[String(s)] = true
+	for s in _strings(d.get("dug_sites")):
+		dug_sites[s] = true
 	relics = {}
-	for s in _as_array(d.get("relics", [])):
-		relics[String(s)] = true
+	for s in _strings(d.get("relics")):
+		relics[s] = true
 	seen_species = {}
-	for s in _as_array(d.get("seen", [])):
-		seen_species[String(s)] = true
+	for s in _strings(d.get("seen")):
+		seen_species[s] = true
 	for inst in roster:
 		seen_species[inst.species_id] = true
-	region = String(d.get("region", "hub"))
+	region = SaveValues.to_str(d.get("region"), "hub")
 	if DataDB.region(region).is_empty():
 		region = "hub"
-	var p = d.get("position", [0, 0, 0])
-	if typeof(p) == TYPE_ARRAY and p.size() == 3:
-		position = Vector3(float(p[0]), float(p[1]), float(p[2]))
-	has_position = bool(d.get("has_position", false))
-	var st = d.get("stats", {})
-	if typeof(st) == TYPE_DICTIONARY:
-		for k in stats:
-			stats[k] = max(0, int(st.get(k, 0)))
-	next_uid = max(int(d.get("next_uid", 1)), roster.size() + 1)
+	position = Vector3.ZERO
+	var p := SaveValues.to_array(d.get("position"))
+	if p.size() == 3:
+		position = Vector3(SaveValues.to_float(p[0]), SaveValues.to_float(p[1]), SaveValues.to_float(p[2]))
+	has_position = SaveValues.to_bool(d.get("has_position"))
+	var st := SaveValues.to_dict(d.get("stats"))
+	for k in stats:
+		stats[k] = max(0, SaveValues.to_int(st.get(k)))
+	next_uid = max(SaveValues.to_int(d.get("next_uid"), 1), roster.size() + 1)
 	# Make sure new uids never collide with loaded ones.
 	while uids.has("d%04d" % next_uid):
 		next_uid += 1
-	play_time = max(0.0, float(d.get("play_time", 0.0)))
+	play_time = max(0.0, SaveValues.to_float(d.get("play_time")))
 	return ""
 
 
-static func _as_array(v) -> Array:
-	return v if typeof(v) == TYPE_ARRAY else []
+## The string entries of a saved list; anything else is dropped.
+static func _strings(v) -> Array:
+	var out: Array = []
+	for x in SaveValues.to_array(v):
+		if typeof(x) == TYPE_STRING:
+			out.append(x)
+	return out

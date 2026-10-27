@@ -15,6 +15,7 @@ const WildDino = preload("res://src/world/wild_dino.gd")
 const DinoBuilder = preload("res://src/visual/dino_builder.gd")
 const Vfx = preload("res://src/visual/vfx.gd")
 const HUD = preload("res://src/ui/hud.gd")
+const TouchControls = preload("res://src/ui/touch_controls.gd")
 const RegionBuilder = preload("res://src/world/region_builder.gd")
 const UI = preload("res://src/ui/ui_kit.gd")
 
@@ -32,6 +33,7 @@ var spawn_yaw := 0.0
 var player
 var companion
 var hud
+var touch  # on-screen controls, shown while the touchscreen is in use
 var hud_layer: CanvasLayer
 var rng := RandomNumberGenerator.new()
 var obstacles: Array = []  # [Vector2 centre, radius]
@@ -87,6 +89,9 @@ func _ready() -> void:
 	hud = HUD.new()
 	hud_layer.add_child(hud)
 	hud.set_region(region_id)
+	touch = TouchControls.new()
+	touch.world = self
+	hud_layer.add_child(touch)
 	refresh()
 	Audio.music(String(region.get("music", "field")), 1.2)
 
@@ -194,6 +199,7 @@ func dig(site_id: String) -> void:
 		Game.notify("Found %d %s fragment%s  (%d/%d)%s" % [int(r.drops[sp]), DataDB.get_species(sp).get("name", sp), "s" if int(r.drops[sp]) > 1 else "", have, need,
 			" · Ready to revive!" if have >= need else ""], "reward")
 	Game.announce_quests(r.get("quests", []))
+	Game.announce_level_ups(r.get("quest_rewards", {}).get("level_ups", []))
 	Game.save_game(true)
 	refresh()
 
@@ -216,6 +222,7 @@ func collect_relic(relic_id: String) -> void:
 	Game.notify("Amber relic %d/%d  ·  %s  ·  +%d XP to the team" % [c[0], c[1], _fragment_text(r.fragments), r.xp], "reward")
 	if r.set_complete:
 		Game.notify("All relics in %s found!  %s  ·  +%d XP" % [region.get("name", region_id), _fragment_text(r.bonus.fragments), r.bonus.xp], "reward")
+	Game.announce_level_ups(r.level_ups)
 	Game.save_game(true)
 	refresh()
 
@@ -295,6 +302,7 @@ func _talk(npc_id: String) -> void:
 		for qid in r.started:
 			Game.notify("New quest: %s" % DataDB.quest(qid).get("title", qid), "quest")
 		Game.announce_quests(r.completed)
+		Game.announce_level_ups(r.level_ups)
 		refresh()
 		if r.battle != "":
 			_start_trainer_battle(r.battle))

@@ -39,6 +39,7 @@
 
 - **Generated, not artist-made, art.** Every model is a stylised sculpt from the forge, not hand-modelled, textured or keyframed by an artist (see ASSETS.md). The audio is synthesised and functional, not studio quality.
 - **Controller feel is only partly hand-tested.** Every screen is reachable and usable with an Xbox controller (simulated end-to-end in `tests/smoke_pad.gd`), and a physical Xbox Series X controller was read correctly (RB, LB and stick rest drift checked by pressing buttons). A full play session on the physical controller has not been done. Controls cannot be rebound yet.
+- **Not profiled on lower-end hardware.** The only test machine is an M2. The procedural ground shader costs 1.0–2.3 ms per 1280×720 view there, after optimisation (see TESTING.md). A GPU several times slower would spend proportionally more, and nothing in-game lowers that cost yet (no low-quality terrain mode).
 - **No exported build.** Export templates were not installed, so the export presets have never been run. Windows, Linux and gamepad are untested.
 - **Full heal between battles.** Dinosaurs recover fully after every battle. That keeps encounters simple but removes attrition as a resource.
 - **Battles cannot be saved mid-fight.** The in-battle pause menu offers Resume, Settings and Quit to Title. Quitting (or closing the window) mid-battle keeps progress up to the start of that battle; the unfinished battle is discarded.

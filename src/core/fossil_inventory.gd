@@ -3,6 +3,7 @@ extends RefCounted
 ## the number of fragments its rarity requires; revival consumes them.
 
 const DataDB = preload("res://src/core/data_db.gd")
+const SaveValues = preload("res://src/core/save_values.gd")
 
 var fragments: Dictionary = {}  # species_id -> int
 
@@ -51,5 +52,6 @@ func load_dict(d) -> void:
 	if typeof(d) != TYPE_DICTIONARY:
 		return
 	for k in d:
-		if not DataDB.get_species(String(k)).is_empty() and int(d[k]) > 0:
-			fragments[String(k)] = int(d[k])
+		var n := SaveValues.to_int(d[k])
+		if typeof(k) == TYPE_STRING and not DataDB.get_species(k).is_empty() and n > 0:
+			fragments[k] = n

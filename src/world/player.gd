@@ -79,6 +79,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		tw.tween_property(self, "_yaw", target, 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		tw.parallel().tween_property(self, "_pitch", -0.35, 0.25)
 		return
+	if event.device == InputEvent.DEVICE_ID_EMULATION:
+		return  # touch: the on-screen controls steer the camera
 	if event is InputEventMouseButton:
 		if event.button_index in [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_LEFT]:
 			_dragging = event.pressed
@@ -94,6 +96,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventPanGesture:
 		_yaw -= event.delta.x * 0.03
 		_pitch = clampf(_pitch - event.delta.y * 0.02, -1.2, -0.08)
+
+
+## Camera orbit from a touch drag, in canvas units.
+func look_by(rel: Vector2) -> void:
+	if not input_enabled:
+		return
+	var sens := 0.006 * float(Game.setting("mouse_sensitivity"))
+	_yaw -= rel.x * sens
+	var inv := -1.0 if Game.setting("invert_y") else 1.0
+	_pitch = clampf(_pitch - rel.y * sens * inv, -1.2, -0.08)
 
 
 func _physics_process(delta: float) -> void:

@@ -165,3 +165,121 @@ func test_amber_relics_reward_and_set_bonus() -> void:
 	old.erase("relics")
 	assert_eq(q.load_dict(old), "")
 	assert_eq(q.relics.size(), 0)
+
+
+func test_relic_xp_reports_level_ups_and_new_moves() -> void:
+	var Stats = load("res://src/core/stats.gd")
+	var p := _new_game()
+	# A young Emberfang alone on the team, so levels unlock moves
+	# (Smolder Roar at Lv 3, Inferno Rush at Lv 5).
+	var d = p.add_dino("emberfang", 2, "test")
+	p.set_team([d.uid])
+	var relics: Array = DataDB.region("verdant_basin").relics
+	d.xp = Stats.xp_to_next(2) - 1
+	var r := Campaign.collect_relic(p, "verdant_basin", relics[0].id)
+	assert_eq(r.level_ups.size(), 1, "the levelled dinosaur is reported")
+	assert_eq(r.level_ups[0].uid, d.uid)
+	assert_eq(r.level_ups[0].old_level, 2)
+	assert_eq(r.level_ups[0].new_level, 3)
+	assert_eq(r.level_ups[0].new_moves, ["smolder_roar"])
+	# A relic that levels nobody reports nothing.
+	d.xp = 0
+	r = Campaign.collect_relic(p, "verdant_basin", relics[1].id)
+	assert_eq(r.level_ups.size(), 0)
+	Campaign.collect_relic(p, "verdant_basin", relics[2].id)
+	# Last relic: its XP takes Lv 3 -> 4 (no move), then the set bonus takes
+	# it past Lv 5 (Inferno Rush). One merged entry spans both grants.
+	d.level = 3
+	d.xp = Stats.xp_to_next(3) - 1
+	r = Campaign.collect_relic(p, "verdant_basin", relics[3].id)
+	assert_true(r.set_complete)
+	assert_eq(r.level_ups.size(), 1)
+	assert_eq(r.level_ups[0].old_level, 3)
+	assert_eq(r.level_ups[0].new_level, d.level)
+	assert_true(d.level >= 5)
+	assert_eq(r.level_ups[0].new_moves, ["inferno_rush"])
+	assert_eq(r.level_ups[0].new_moves, Stats.moves_unlocked_between("emberfang", 3, d.level))
+
+
+## A young Emberfang alone on the team, one XP short of a level.
+func _young_team(p: Profile, level: int):
+	var Stats = load("res://src/core/stats.gd")
+	var d = p.add_dino("emberfang", level, "test")
+	p.set_team([d.uid])
+	d.xp = Stats.xp_to_next(level) - 1
+	return d
+
+
+func test_quest_xp_reports_level_ups() -> void:
+	var p := _new_game()
+	var d = _young_team(p, 2)
+	p.quests.start("side_samples", p.flags)  # 60 XP on completion
+	var r: Dictionary = {}
+	for site in ["b1", "b2", "b3"]:
+		r = Campaign.dig_site(p, "verdant_basin", site)
+	assert_eq(r.quests, ["side_samples"])
+	var ups: Array = r.quest_rewards.level_ups
+	assert_eq(ups.size(), 1, "the quest XP level-up is reported")
+	assert_eq(ups[0].uid, d.uid)
+	assert_eq(ups[0].old_level, 2)
+	assert_eq(ups[0].new_level, d.level)
+	assert_true("smolder_roar" in ups[0].new_moves, "with the move it unlocked")
+
+
+func test_story_flag_rewards_are_reported() -> void:
+	var p := Profile.new()
+	p.quests.refresh_auto(p.flags)
+	p.add_dino("emberfang", 5, "starter")
+	var rewards := {}
+	var done := Campaign.set_story_flag(p, "starter_revived", rewards)
+	assert_true("main_wake" in done)
+	assert_true(rewards.has("level_ups"), "the caller sees the quest rewards")
+	assert_eq(Campaign.set_story_flag(p, "some_flag"), [], "the extra argument stays optional")
+
+
+func test_battle_summary_includes_quest_level_ups() -> void:
+	var p := _new_game()
+	var d = _young_team(p, 2)
+	p.quests.start("side_bet", p.flags)  # 3 wild wins in the Mesa, 120 XP
+	var s: Dictionary = {}
+	var level_before: int = d.level
+	for i in 3:
+		level_before = d.level
+		var m = _won("wild", "", "shattered_mesa", [["cragshell", 1]], p.team_instances())
+		s = Campaign.apply_battle_result(p, m, p.team_instances(), make_rng(i))
+	assert_eq(s.quests, ["side_bet"])
+	var info: Dictionary = s.xp[d.uid]
+	assert_eq(int(info.old_level), level_before, "starts from the level before this battle")
+	assert_eq(int(info.new_level), d.level, "ends at the level after the quest XP too")
+	assert_eq(int(info.levels), d.level - level_before)
+	assert_true(d.level > level_before, "quest XP levelled it")
+
+
+func test_battle_rewards_apply_once_per_battle() -> void:
+	var p := _new_game()
+	var m = _won("wild", "", "shattered_mesa", [["cragshell", 9]], p.team_instances())
+	var s1 := Campaign.apply_battle_result(p, m, p.team_instances(), make_rng(1))
+	var xp_after: int = p.lead().xp
+	var level_after: int = p.lead().level
+	var frags: int = p.fossils.count("cragshell")
+	var s2 := Campaign.apply_battle_result(p, m, p.team_instances(), make_rng(2))
+	assert_eq(s2, s1, "same summary")
+	assert_eq(p.lead().xp, xp_after, "no extra XP")
+	assert_eq(p.lead().level, level_after)
+	assert_eq(p.fossils.count("cragshell"), frags, "no extra fragments")
+	assert_eq(int(p.stats.battles_won), 1)
+	var lost = _won("wild", "", "shattered_mesa", [["cragshell", 9]], p.team_instances())
+	lost.result = "defeat"
+	Campaign.apply_battle_result(p, lost, p.team_instances(), make_rng(3))
+	Campaign.apply_battle_result(p, lost, p.team_instances(), make_rng(3))
+	assert_eq(int(p.stats.battles_lost), 1, "a loss is counted once")
+
+
+func test_new_dinosaurs_start_within_the_level_range() -> void:
+	var Stats = load("res://src/core/stats.gd")
+	var p := _new_game()
+	p.fossils.add("tidecrest", 10)
+	var r := Campaign.revive(p, "tidecrest", 999)
+	assert_true(r.ok)
+	assert_eq(r.instance.level, Stats.max_level(), "a level override can't exceed the cap")
+	assert_eq(p.add_dino("tidecrest", -4, "test").level, 1)

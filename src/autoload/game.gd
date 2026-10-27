@@ -52,6 +52,10 @@ signal input_device_changed(using_pad: bool)
 signal pad_connection_changed(connected: bool)
 
 var using_pad := false
+## True while the touchscreen is the device in use (phones and tablets, or
+## the "touch_controls" setting forcing it on). Touch-emulated mouse events
+## don't count as mouse use, so tapping never flips this off.
+var using_touch := false
 var last_pad := 0
 
 
@@ -65,16 +69,29 @@ func _ready() -> void:
 	using_pad = Input.get_connected_joypads().size() > 0
 	if using_pad:
 		last_pad = Input.get_connected_joypads()[0]
+	using_touch = _touch_default() and not using_pad
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
+
+
+func _touch_default() -> bool:
+	match int(setting("touch_controls")):
+		1: return true
+		2: return false
+	return DisplayServer.is_touchscreen_available()
 
 
 func _input(event: InputEvent) -> void:
 	var pad := false
 	var other := false
+	var touch := false
 	if event is InputEventJoypadButton and event.pressed:
 		pad = true
 	elif event is InputEventJoypadMotion and absf(event.axis_value) > 0.5:
 		pad = true
+	elif event is InputEventScreenTouch and event.pressed:
+		touch = int(setting("touch_controls")) != 2
+	elif event.device == InputEvent.DEVICE_ID_EMULATION:
+		return  # mouse events synthesised from touch
 	elif event is InputEventKey and event.pressed:
 		other = true
 	elif event is InputEventMouseButton and event.pressed:
@@ -83,8 +100,13 @@ func _input(event: InputEvent) -> void:
 		other = true
 	if pad:
 		last_pad = event.device
-	if (pad and not using_pad) or (other and using_pad):
+	if not (pad or other or touch):
+		return
+	# Forced touch controls stay up whatever else is used.
+	var want_touch := touch or (using_touch and int(setting("touch_controls")) == 1)
+	if pad != using_pad or want_touch != using_touch:
 		using_pad = pad
+		using_touch = want_touch
 		input_device_changed.emit(using_pad)
 
 
@@ -100,9 +122,15 @@ func _on_joy_connection_changed(device: int, connected: bool) -> void:
 	pad_connection_changed.emit(connected)
 
 
-## Controller rumble, scaled by the vibration setting. No-op without a pad.
+## Controller rumble, scaled by the vibration setting. On a phone being used
+## by touch it plays a short haptic instead; otherwise a no-op without a pad.
 func rumble(weak: float, strong: float, duration: float) -> void:
-	if not bool(setting("vibration")) or not using_pad:
+	if not bool(setting("vibration")):
+		return
+	if using_touch and not using_pad:
+		Input.vibrate_handheld(int(duration * 1000.0), clampf(maxf(weak, strong), 0.0, 1.0))
+		return
+	if not using_pad:
 		return
 	Input.start_joy_vibration(last_pad, clampf(weak, 0.0, 1.0), clampf(strong, 0.0, 1.0), duration)
 
@@ -173,6 +201,10 @@ func apply_settings() -> void:
 	Vfx.reduced = bool(v.reduced_effects)
 	for action in PAD_AXES:
 		InputMap.action_set_deadzone(action, float(v.stick_deadzone))
+	var touch_mode := int(v.touch_controls)
+	if (touch_mode == 1 and not using_touch) or (touch_mode == 2 and using_touch):
+		using_touch = touch_mode == 1
+		input_device_changed.emit(using_pad)
 	settings_changed.emit()
 
 
@@ -203,7 +235,7 @@ func new_game() -> void:
 
 ## Returns "" on success or an error message.
 func load_game() -> String:
-	var r := SaveSystem.read_save(save_path, func(d): return Profile.new().load_dict(d))
+	var r := SaveSystem.read_save(save_path, _save_validator)
 	if not r.ok:
 		last_save_error = r.error
 		return r.error
@@ -222,7 +254,9 @@ func load_game() -> String:
 func save_game(silent: bool = false) -> bool:
 	if not profile.has_flag("starter_revived"):
 		return false  # nothing worth saving before the first revival
-	var r := SaveSystem.save(profile.to_dict(), save_path)
+	var r := SaveSystem.save(profile.to_dict(), save_path, _save_validator)
+	for kept in r.get("kept", []):
+		notify("An unreadable save was kept as %s" % String(kept).get_file(), "warn")
 	if r.ok:
 		last_save_error = ""
 		if not silent:
@@ -233,8 +267,13 @@ func save_game(silent: bool = false) -> bool:
 	return false
 
 
+## "" when `d` is a save this version of the game can load.
+static func _save_validator(d) -> String:
+	return Profile.new().load_dict(d)
+
+
 func save_summary() -> Dictionary:
-	var r := SaveSystem.read_save(save_path)
+	var r := SaveSystem.read_save(save_path, _save_validator)
 	if not r.ok:
 		return {}
 	var d: Dictionary = r.data
@@ -265,6 +304,19 @@ func announce_quests(done: Array) -> void:
 			bits.append("%d team XP" % int(r.xp))
 		if bits.size() > 0:
 			notify("Reward: " + ", ".join(bits), "reward")
+
+
+## Announce dinosaurs that levelled outside a battle (relics, quest XP).
+## `level_ups`: [{uid, old_level, new_level, new_moves}].
+func announce_level_ups(level_ups: Array) -> void:
+	for up in level_ups:
+		var inst = profile.get_instance(String(up.uid))
+		var who: String = inst.display_name() if inst else "Your dinosaur"
+		notify("▲ %s level up! Lv %d → %d" % [who, int(up.old_level), int(up.new_level)], "reward")
+		for mid in up.new_moves:
+			notify("★ %s learned %s" % [who, DataDB.get_move(mid).get("name", mid)], "reward")
+	if not level_ups.is_empty():
+		Audio.sfx("level_up", -4.0)
 
 
 static func format_time(seconds: float) -> String:

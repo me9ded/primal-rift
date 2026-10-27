@@ -16,6 +16,7 @@ const MainMenu = preload("res://src/ui/main_menu.gd")
 const DialogueBox = preload("res://src/ui/dialogue_box.gd")
 const StarterSelect = preload("res://src/ui/starter_select.gd")
 const ConfirmDialog = preload("res://src/ui/confirm_dialog.gd")
+const PerfOverlay = preload("res://src/ui/perf_overlay.gd")
 const SCREENS := {
 	"pause": preload("res://src/ui/pause_menu.gd"),
 	"team": preload("res://src/ui/team_screen.gd"),
@@ -65,6 +66,7 @@ func _ready() -> void:
 	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast_layer.add_child(fade)
+	toast_layer.add_child(PerfOverlay.new())
 	Game.toast.connect(_on_toast)
 	Game.pad_connection_changed.connect(_on_pad_connection)
 	var tour := ""
@@ -246,7 +248,8 @@ func _on_starter(species_id: String) -> void:
 	var lvl := int(DataDB.campaign.start.get("starter_level", 5))
 	var inst = p.add_dino(species_id, lvl, "starter")
 	world.play_revival(inst, func():
-		var done := Campaign.set_story_flag(p, "starter_revived")
+		var rewards := {}
+		var done := Campaign.set_story_flag(p, "starter_revived", rewards)
 		world.refresh()
 		world.player.input_enabled = false
 		world._busy = true
@@ -254,6 +257,7 @@ func _on_starter(species_id: String) -> void:
 			world._busy = false
 			world.player.input_enabled = true
 			Game.announce_quests(done)
+			Game.announce_level_ups(rewards.get("level_ups", []))
 			for qid in p.quests.active_ids():
 				Game.notify("New quest: %s" % DataDB.quest(qid).get("title", qid), "quest")
 			world.refresh()
@@ -421,5 +425,6 @@ func _on_revive(species_id: String) -> void:
 		return
 	world.play_revival(r.instance, func():
 		Game.announce_quests(r.get("quests", []))
+		Game.announce_level_ups(r.get("quest_rewards", {}).get("level_ups", []))
 		world.refresh()
 		Game.save_game())
