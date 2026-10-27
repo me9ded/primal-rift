@@ -20,19 +20,22 @@ const DataDB = preload("res://src/core/data_db.gd")
 const Vfx = preload("res://src/visual/vfx.gd")
 const UI = preload("res://src/ui/ui_kit.gd")
 
-## Body plan -> [attacker choreography (DinoRig.finisher), target reaction
-## (DinoRig.knockdown), "melee" or "ranged" (a wave sent from the mouth)].
-const STYLES := {
-	"theropod": ["maul", "thrown", "melee"],
-	"raptor": ["sickle_leap", "launched", "melee"],
-	"spinosaur": ["sail_crash", "crushed", "melee"],
-	"stego": ["spike_sweep", "launched", "melee"],
-	"ankylo": ["club_spin", "launched", "melee"],
-	"ceratops": ["horn_toss", "launched", "melee"],
-	"hadrosaur": ["crest_call", "thrown", "ranged"],
-	"pachy": ["dome_charge", "launched", "melee"],
-	"ptero": ["sky_dive", "crushed", "melee"],
-	"sauropod": ["titan_stomp", "crushed", "melee"],
+const FinisherRules = preload("res://src/core/combat/finisher_rules.gd")
+
+## Finisher id (finisher_rules.gd) -> [target reaction (DinoRig.knockdown),
+## "melee" or "ranged" (a wave sent from the mouth)]. The id is also the
+## attacker's choreography (DinoRig.finisher).
+const PRESENTATION := {
+	"maul": ["thrown", "melee"],
+	"sickle_leap": ["launched", "melee"],
+	"sail_crash": ["crushed", "melee"],
+	"spike_sweep": ["launched", "melee"],
+	"club_spin": ["launched", "melee"],
+	"horn_toss": ["launched", "melee"],
+	"crest_call": ["thrown", "ranged"],
+	"dome_charge": ["launched", "melee"],
+	"sky_dive": ["crushed", "melee"],
+	"titan_stomp": ["crushed", "melee"],
 }
 const DEFAULT_STYLE := ["maul", "thrown", "melee"]
 ## Choreographies that rise well above standing height during the wind-up
@@ -58,31 +61,27 @@ func _init(p_scene, p_ev: Dictionary) -> void:
 	side = ev.side
 	target = ev.target
 	short = int(Game.setting("finishers")) == 1
-	var plan: String = scene.rigs[side].plan if scene.rigs[side] else ""
-	style = STYLES.get(plan, DEFAULT_STYLE)
+	var id := String(ev.get("finisher_id", ""))
+	if id == "":
+		id = FinisherRules.id_for_plan(scene.rigs[side].plan if scene.rigs[side] else "")
+	style = style_for_id(id)
 
 
-## Index of the attack in `events` that should play as a finisher, or -1:
-## the first attack that knocks out the losing side's last dinosaur in a
-## round that ends the battle. Draws get no finisher (two dinosaurs fall).
+## Index of the attack in `events` that ends the battle, or -1. Kept for
+## callers of the presentation script; the rule is FinisherRules.find().
 static func find(events: Array) -> int:
-	var loser := ""
-	for e in events:
-		if e.get("type", "") == "result":
-			match String(e.get("result", "")):
-				"victory": loser = "b"
-				"defeat": loser = "a"
-	if loser == "":
-		return -1
-	for i in events.size():
-		var e: Dictionary = events[i]
-		if e.get("type", "") == "attack" and e.get("target", "") == loser and int(e.get("target_hp", 1)) <= 0:
-			return i
-	return -1
+	return FinisherRules.find(events)
 
 
+## [choreography, reaction, melee|ranged] for a body plan.
 static func style_for(plan: String) -> Array:
-	return STYLES.get(plan, DEFAULT_STYLE)
+	return style_for_id(FinisherRules.id_for_plan(plan))
+
+
+static func style_for_id(id: String) -> Array:
+	if not PRESENTATION.has(id):
+		return DEFAULT_STYLE
+	return [id] + PRESENTATION[id]
 
 
 func skip() -> void:

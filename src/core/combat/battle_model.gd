@@ -7,13 +7,25 @@ extends RefCounted
 ## The presentation layer calls submit_player_action(), plays back the returned
 ## events, then calls animation_finished(). Inputs outside PLAYER_SELECT are
 ## rejected, so double clicks and mid-animation presses do nothing.
+##
+## Every number is final when submit_player_action() returns: playback only
+## shows it. The signals below fire at that moment, before playback, so a
+## listener can prepare presentation without waiting on it.
 
 const DataDB = preload("res://src/core/data_db.gd")
 const Rules = preload("res://src/core/combat/combat_rules.gd")
 const EnemyAI = preload("res://src/core/combat/enemy_ai.gd")
 const Combatant = preload("res://src/core/combat/combatant.gd")
+const FinisherRules = preload("res://src/core/combat/finisher_rules.gd")
 
 signal state_changed(new_state: int)
+## A round was resolved; `events` is what submit_player_action() returns.
+signal round_resolved(round_number: int, events: Array)
+## The battle's result is final: "victory", "defeat", "draw" or "fled".
+signal battle_decided(result: String)
+## The round's deciding blow is a finisher (see finisher_rules.gd).
+## Sides are "a" (player) / "b" (foe).
+signal finisher_triggered(attacker_side: String, target_side: String, finisher_id: String)
 
 enum State { INTRO, PLAYER_SELECT, ENEMY_SELECT, RESOLVE, ANIMATE, STATUS, ROUND_END, VICTORY, DEFEAT, REWARDS, EXIT }
 
@@ -32,6 +44,7 @@ var defeated_enemies: Array = []  # Combatants knocked out, for rewards
 var participants: Dictionary = {}  # player instance uid -> true
 var _pending_state: int = State.PLAYER_SELECT
 var last_enemy_action := ""
+var finisher: Dictionary = {}  # FinisherRules.mark() of the deciding round, or {}
 var rewards_applied := false  # set by Campaign.apply_battle_result
 var reward_summary: Dictionary = {}
 
@@ -108,7 +121,13 @@ func submit_player_action(action_id: String) -> Array:
 	events.append_array(Rules.end_of_round(p, e))
 	set_state(State.ROUND_END)
 	events.append_array(_round_end())
+	finisher = FinisherRules.mark(events, {"a": p.species_id, "b": e.species_id})
 	set_state(State.ANIMATE)
+	round_resolved.emit(round_number, events)
+	if result != "":
+		battle_decided.emit(result)
+	if not finisher.is_empty():
+		finisher_triggered.emit(finisher.attacker, finisher.target, finisher.id)
 	return events
 
 
@@ -174,6 +193,7 @@ func flee() -> bool:
 		return false
 	result = "fled"
 	set_state(State.EXIT)
+	battle_decided.emit(result)
 	return true
 
 

@@ -18,9 +18,14 @@ const EnvKit = preload("res://src/world/env_kit.gd")
 const ArenaBuilder = preload("res://src/world/arena_builder.gd")
 const BattleUI = preload("res://src/battle/battle_ui.gd")
 const Finisher = preload("res://src/battle/finisher.gd")
+const FinisherRules = preload("res://src/core/combat/finisher_rules.gd")
 const UI = preload("res://src/ui/ui_kit.gd")
 
 signal finished(outcome: Dictionary)
+## A finisher cinematic starts / ends (only when the Finishers setting
+## shows it). `skipped`: the player skipped it, or the battle was torn down.
+signal finisher_started(attacker_side: String, target_side: String, finisher_id: String)
+signal finisher_finished(finisher_id: String, skipped: bool)
 
 const SPACING_MIN := 5.4
 
@@ -46,6 +51,7 @@ var _floor_rune := Color(0, 0, 0, 0)
 var finisher  # the knockout finisher while it plays (finisher.gd)
 var finishers_played := 0  # per battle; read by tests
 var _finisher_ko := ""  # side the finisher knocked down
+var _finisher_open := false  # finisher_started sent, finisher_finished not yet
 
 
 func setup(p_config: Dictionary) -> void:
@@ -76,6 +82,7 @@ func _start() -> void:
 	_ended = false
 	_busy = true
 	finisher = null
+	_finisher_open = false
 	finishers_played = 0
 	_finisher_ko = ""
 	enemy_reads.clear()
@@ -386,6 +393,7 @@ func _is_skip(event: InputEvent) -> bool:
 func _exit_tree() -> void:
 	if finisher:
 		finisher.abort()  # its slow motion never outlives the battle
+		_report_finisher_end()
 
 
 func _on_card(action_id: String) -> void:
@@ -427,7 +435,7 @@ func _after_round() -> void:
 func _play_events(events: Array) -> void:
 	var fin := -1
 	if finishers_played == 0 and int(Game.setting("finishers")) > 0:
-		fin = Finisher.find(events)
+		fin = FinisherRules.marked(events)
 	for i in events.size():
 		if not is_inside_tree():
 			return
@@ -445,8 +453,18 @@ func _play_finisher(ev: Dictionary) -> void:
 	finishers_played += 1
 	_finisher_ko = ev.target
 	finisher = Finisher.new(self, ev)
+	_finisher_open = true
+	finisher_started.emit(ev.side, ev.target, finisher.style[0])
 	await finisher.play()
+	_report_finisher_end()
 	finisher = null
+
+
+## finisher_finished, exactly once per finisher_started.
+func _report_finisher_end() -> void:
+	if finisher and _finisher_open:
+		_finisher_open = false
+		finisher_finished.emit(finisher.style[0], finisher.skipped)
 
 
 func _play_event(ev: Dictionary) -> void:

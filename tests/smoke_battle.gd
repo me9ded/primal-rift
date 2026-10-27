@@ -29,6 +29,9 @@ var _skip_sent = null  # the finisher we skipped
 var _scale_after_skip := -1.0
 var _scale_before_slowmo := -1.0
 var _aborting := false
+var _sig_started: Array = []  # finisher_started args, this case
+var _sig_finished: Array = []  # finisher_finished args, this case
+var _sig_triggered: Array = []  # model finisher_triggered args, this case
 
 
 func _initialize() -> void:
@@ -69,6 +72,11 @@ func _next() -> void:
 	_finished_count = 0
 	_skip_sent = null
 	_scale_after_skip = -1.0
+	_sig_started = []
+	_sig_finished = []
+	_sig_triggered = []
+	_scene.finisher_started.connect(func(a: String, t: String, id: String): _sig_started.append([a, t, id]))
+	_scene.finisher_finished.connect(func(id: String, skipped: bool): _sig_finished.append([id, skipped]))
 	_scene.finished.connect(func(o: Dictionary):
 		_finished_count += 1
 		if _finished_count == 1:
@@ -78,6 +86,24 @@ func _next() -> void:
 	print("case %d: %s" % [_case, cfg.get("trainer_id", cfg.enemy_name)])
 
 
+## The visual hooks: each finisher_started has one finisher_finished with the
+## same id, both match the model's finisher, and a skip is reported.
+func _check_finisher_signals(cfg: Dictionary) -> void:
+	var m = _scene.model
+	if _sig_started.size() != _scene.finishers_played or _sig_finished.size() != _sig_started.size():
+		_failures.append("case %d: %d finisher_started / %d finisher_finished for %d finishers" % [_case, _sig_started.size(), _sig_finished.size(), _scene.finishers_played])
+		return
+	if _sig_started.is_empty():
+		return
+	var f: Dictionary = m.finisher
+	if f.is_empty() or _sig_started[0] != [f.attacker, f.target, f.id]:
+		_failures.append("case %d: finisher_started %s does not match the model's finisher %s" % [_case, str(_sig_started[0]), str(f)])
+	if _sig_finished[0][0] != _sig_started[0][2]:
+		_failures.append("case %d: finisher_finished id %s" % [_case, _sig_finished[0][0]])
+	if cfg.get("skip_finisher", false) and not _sig_finished[0][1]:
+		_failures.append("case %d: finisher_finished did not report the skip" % _case)
+
+
 func _on_finished(outcome: Dictionary) -> void:
 	var cfg: Dictionary = CASES[_case]
 	if _finished_count != 1:
@@ -85,6 +111,7 @@ func _on_finished(outcome: Dictionary) -> void:
 	if _scene.finishers_played > 1:
 		_failures.append("case %d played %d finishers" % [_case, _scene.finishers_played])
 	_finishers_total += _scene.finishers_played
+	_check_finisher_signals(cfg)
 	if _scene.finisher != null:
 		_failures.append("case %d: finisher still running at the end" % _case)
 	if cfg.get("skip_finisher", false):
@@ -128,6 +155,8 @@ func _abort_check() -> bool:
 			_failures.append("case %d: freeing the battle mid-finisher left time_scale at %.2f" % [_case, Engine.time_scale])
 		else:
 			print("  -> battle freed mid-finisher; time scale restored to %.2f" % before)
+		if _sig_started.size() != 1 or _sig_finished.size() != 1 or not _sig_finished[0][1]:
+			_failures.append("case %d: freeing mid-finisher sent %d finisher_started / %s finisher_finished (want 1 / one skipped)" % [_case, _sig_started.size(), str(_sig_finished)])
 		_scene = null
 		_case += 1
 		_next.call_deferred()
