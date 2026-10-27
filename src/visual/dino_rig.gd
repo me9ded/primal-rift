@@ -51,10 +51,33 @@ var _arms: Array = []
 var _wings: Array = []
 var _rest: Dictionary = {}
 var _mouth_offset := Vector3(0, 0, -0.4)
+var _gait_rate := 1.0
+var _stride := 1.0
+var _body_sway := 1.0
+var _breath_rate := 1.0
 
 
 func setup(skel: Skeleton3D, aabb: AABB) -> void:
 	skeleton = skel
+	# Body-plan profiles preserve one shared rig while giving each family a
+	# distinct sense of mass and tempo. Values scale the existing gait safely.
+	var gait_profiles := {
+		"raptor": Vector4(1.35, 0.82, 0.72, 1.18),
+		"theropod": Vector4(1.0, 1.0, 1.0, 1.0),
+		"spinosaur": Vector4(0.82, 0.9, 1.12, 0.9),
+		"stego": Vector4(0.68, 0.72, 1.3, 0.78),
+		"ankylo": Vector4(0.62, 0.7, 1.38, 0.78),
+		"ceratops": Vector4(0.74, 0.82, 1.28, 0.82),
+		"hadrosaur": Vector4(0.92, 0.92, 1.08, 0.92),
+		"pachy": Vector4(0.88, 0.88, 1.15, 0.9),
+		"sauropod": Vector4(0.48, 0.65, 1.5, 0.68),
+		"ptero": Vector4(1.08, 0.78, 0.76, 1.12),
+	}
+	var profile: Vector4 = gait_profiles.get(plan, Vector4.ONE)
+	_gait_rate = profile.x
+	_stride = profile.y
+	_body_sway = profile.z
+	_breath_rate = profile.w
 	_t = randf() * 10.0
 	_next_blink = randf_range(1.0, 4.0)
 	_hips = skel.find_bone("hips")
@@ -96,12 +119,12 @@ func _process(delta: float) -> void:
 		return
 	_update_blink(delta)
 	var w := walk_amount
-	var breathe := sin(_t * 2.1)
-	var phase := _t * 7.5 * walk_rate
-	var step := absf(sin(phase)) * 0.045 * w
+	var breathe := sin(_t * 2.1 * _breath_rate)
+	var phase := _t * 7.5 * walk_rate * _gait_rate
+	var step := absf(sin(phase)) * 0.045 * w * _stride
 	var hover := (sin(_t * 2.0) * 0.1 + 0.05) if flyer else 0.0
 	if _hips >= 0:
-		_pose(_hips, Vector3(lean * 0.18 + sin(phase * 2.0) * 0.02 * w, sin(phase) * 0.05 * w, sin(phase) * 0.03 * w),
+		_pose(_hips, Vector3(lean * 0.18 + sin(phase * 2.0) * 0.02 * w * _body_sway, sin(phase) * 0.05 * w, sin(phase) * 0.03 * w * _body_sway),
 			Vector3(0, breathe * 0.012 - crouch * 0.16 + step + hover, 0))
 	if _spine >= 0:
 		_pose(_spine, Vector3(breathe * 0.012 + lean * 0.22 - crouch * 0.05, -sin(phase) * 0.04 * w, 0))
@@ -119,8 +142,8 @@ func _process(delta: float) -> void:
 		var off := 0.0 if leg.side < 0 else PI
 		if leg.front:
 			off += PI
-		var swing := sin(phase + off) * 0.42 * w
-		var lift := maxf(0.0, sin(phase + off + PI * 0.5)) * 0.65 * w
+		var swing := sin(phase + off) * 0.42 * w * _stride
+		var lift := maxf(0.0, sin(phase + off + PI * 0.5)) * 0.65 * w * _stride
 		var c := crouch * (0.6 if not leg.front else 0.35)
 		_pose(leg.thigh, Vector3(swing + c - lean * 0.18, 0, 0))
 		if leg.shin >= 0:
