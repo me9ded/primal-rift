@@ -68,6 +68,32 @@ Plays through the real main scene using only simulated Xbox controller events (n
 - Battle: a card has focus, the D-pad changes card, **Menu** opens the battle pause and **B** resumes, **A** plays a card and the round resolves, **X** runs.
 - A key press switches prompts back to the keyboard; a controller disconnect opens the pause menu.
 
+### Touch smoke test (`tests/smoke_touch.gd`, needs a window)
+
+Plays the real main scene with simulated `InputEventScreenTouch` / `ScreenDrag` events only (34 checks): taps through the title menu, dialogue and starter; the move stick and a camera drag with two fingers at once; partial push walks, rim push sprints, lifting releases; double-tap recentres the camera; the context action button appears next to an interactable and interacts; Map and Menu buttons open their screens and their Close / Resume buttons close them; in a battle with phone-like safe-area insets, the HUD sits inside them, MENU pauses, a tapped card plays and RUN escapes; a key press hides the touch controls. Headless Godot drops all pointer input to the GUI (even `push_input`), so `scripts/test.sh` runs this one in a window and reports it as skipped where there is no display (CI).
+
+### Knockout finishers
+
+`tests/test_finisher.gd` checks the trigger rules (only the blow that ends a battle, none for draws or status knockouts), that every species maps to an existing choreography, and replays 12 simulated battles to confirm at most one finisher each and that finding it changes no events. `tests/smoke_battle.gd` (now 5 battles) checks in the real scene that each battle finishes exactly once with at most one finisher, skips one with a controller press during its slow motion (target ends down, HP bar updated, time scale restored), and frees a battle mid slow motion (time scale restored). Every body plan's finisher was also captured frame by frame with `tools/finisher_view.gd` and inspected.
+
+## Run with the iOS and finisher work (2026-10-27, branch `claude/ios-finishers`)
+
+```
+== Validate project
+Validated 89 files, 0 problems
+== Unit tests
+109 tests, 7200 assertions, 0 failed (1.12s)
+== Battle scene smoke test
+SMOKE BATTLE: PASS (5 battles, 4 finishers)
+== Full game smoke test
+SMOKE GAME: PASS
+== Controller smoke test
+SMOKE PAD: PASS
+== Touch smoke test (windowed)
+SMOKE TOUCH: PASS
+ALL CHECKS PASSED
+```
+
 ## Last run (2026-10-27, macOS 27, Apple M2 MacBook Air 8 GB, Godot 4.7.2 stable)
 
 Everything below was actually executed on this machine. Output is from `scripts/test.sh`:
@@ -126,6 +152,7 @@ The cost scales with pixels: a full-screen window on a 2560×1664 display render
 
 - **Exported builds.** Export templates are not installed, so `scripts/export.sh` has never produced a build. Only `godot --path .` (the editor binary running the project) was launched.
 - **Windows and Linux.** Not run at all.
+- **iOS.** No iOS export, Xcode build or iPhone run has happened (no Xcode, export templates or signing identity on the development Mac). Touch was tested with simulated events on macOS, safe areas with simulated insets. Mobile performance was measured on the M2 at the iPhone's resolution, not on a phone. See `docs/IOS.md`.
 - **Gamepad, partly.** `tests/smoke_pad.gd` drives the whole game with simulated Xbox events (see above). With a physical Xbox Series X controller (vendor 1118, product 2835) connected, a probe confirmed that real RB and LB presses reached the `menu_fossils` and `sprint` actions and that stick drift at rest stays under 0.04, inside the 0.2 default dead zone. Nobody has played a full session on the physical controller, so stick feel and vibration strength were not judged by hand.
 - **Forward+ / Compatibility renderers, other resolutions, fullscreen toggling and HiDPI scaling:** not systematically tested.
 - **A full human playthrough.** The campaign was exercised by the smoke test (which sets story flags directly to reach later regions) and by the scripted tour. Nobody played it start to finish by hand, so difficulty pacing between bosses is based on the balance simulator, not on play.
