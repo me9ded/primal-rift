@@ -28,6 +28,7 @@ var crouch := 0.0
 var lean := 0.0       # + leans forward (body pitches down at the front)
 var squint := 0.0     # narrows the eyes (fierce or hurt)
 var tail_lash := 0.0  # extra whip in the tail
+var head_yaw := 0.0   # + turns the head to the dinosaur's left (thrashing)
 var flash := 0.0:
 	set(v):
 		flash = v
@@ -106,9 +107,9 @@ func _process(delta: float) -> void:
 	if _spine >= 0:
 		_pose(_spine, Vector3(breathe * 0.012 + lean * 0.22 - crouch * 0.05, -sin(phase) * 0.04 * w, 0))
 	for i in _neck.size():
-		_pose(_neck[i], Vector3(breathe * 0.018 + head_pitch * 0.22 - lean * 0.18 - crouch * 0.12, sin(_t * 0.5) * 0.04 * (1.0 - w), 0))
+		_pose(_neck[i], Vector3(breathe * 0.018 + head_pitch * 0.22 - lean * 0.18 - crouch * 0.12, sin(_t * 0.5) * 0.04 * (1.0 - w) + head_yaw * 0.3, 0))
 	if _head >= 0:
-		_pose(_head, Vector3(head_pitch * 0.45 - lean * 0.12, sin(_t * 0.55) * 0.14 * (1.0 - w), sin(_t * 0.37) * 0.04))
+		_pose(_head, Vector3(head_pitch * 0.45 - lean * 0.12, sin(_t * 0.55) * 0.14 * (1.0 - w) + head_yaw * 0.45, sin(_t * 0.37) * 0.04 + head_yaw * 0.12))
 	if _jaw >= 0:
 		_pose(_jaw, Vector3(-jaw_open * 0.72, 0, 0))
 	for i in _tail.size():
@@ -173,6 +174,7 @@ func _reset_values() -> void:
 	lean = 0.0
 	squint = 0.0
 	tail_lash = 0.0
+	head_yaw = 0.0
 	flash = 0.0
 
 
@@ -322,6 +324,137 @@ func attack(style: String, reach: float) -> float:
 			brace()
 			return 0.15
 	return attack("bite", reach)
+
+
+## Finishing-blow choreography for this body plan (the battle's finisher
+## picks the style; see src/battle/finisher.gd). One tween covering
+## anticipation, strike, follow-through and the return to the start mark.
+## Returns {"contact": seconds to impact, "total": seconds until at rest}.
+func finisher(style: String, reach: float) -> Dictionary:
+	var d := maxf(0.2, reach) / model_scale
+	var tw := _new_tween()
+	match style:
+		"maul":
+			# Anticipation: sink low and draw back, jaws parting, tail lashing.
+			tw.tween_property(self, "crouch", 0.7, 0.32).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			tw.parallel().tween_property(self, "lean", -0.55, 0.32)
+			tw.parallel().tween_property(self, "head_pitch", -0.35, 0.32)
+			tw.parallel().tween_property(self, "jaw_open", 0.45, 0.32)
+			tw.parallel().tween_property(self, "squint", 1.0, 0.25)
+			tw.parallel().tween_property(self, "tail_lash", 0.9, 0.32)
+			tw.parallel().tween_property(motion, "scale", _squash(0.86), 0.32)
+			tw.parallel().tween_property(motion, "position:z", d * 0.12, 0.32)
+			tw.tween_interval(0.12)
+			tw.tween_property(self, "jaw_open", 1.0, 0.08)
+			# Strike: spring forward, stretched, jaws wide.
+			tw.tween_property(motion, "position:z", -d, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw.parallel().tween_property(self, "crouch", 0.0, 0.14)
+			tw.parallel().tween_property(self, "lean", 0.75, 0.14)
+			tw.parallel().tween_property(self, "head_pitch", 0.0, 0.14)
+			tw.parallel().tween_property(motion, "scale", _stretch(1.18), 0.14)
+			# Contact: the jaws clamp and the body drives into the bite.
+			tw.tween_property(self, "jaw_open", 0.12, 0.05)
+			tw.parallel().tween_property(motion, "scale", _squash(0.9), 0.05)
+			# Follow-through: three hard shakes of the head, then a toss.
+			for i in 3:
+				var sgn := 1.0 if i % 2 == 0 else -1.0
+				tw.tween_property(self, "head_yaw", 0.65 * sgn, 0.09).set_trans(Tween.TRANS_SINE)
+				tw.parallel().tween_property(motion, "rotation:z", -0.06 * sgn, 0.09)
+				tw.parallel().tween_property(motion, "scale", Vector3.ONE, 0.09)
+			tw.tween_property(self, "head_yaw", 0.0, 0.08)
+			tw.parallel().tween_property(motion, "rotation:z", 0.0, 0.08)
+			tw.tween_property(self, "head_pitch", 0.85, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.parallel().tween_property(self, "jaw_open", 0.9, 0.16)
+			tw.parallel().tween_property(self, "lean", -0.3, 0.16)
+			tw.tween_interval(0.14)
+			_settle(tw, 0.45)
+			return {"contact": 0.66, "total": 1.81}
+	var t := attack("bite", reach)
+	return {"contact": t, "total": t + 0.6}
+
+
+## Eases every finisher value back to rest and the body back to its mark.
+func _settle(tw: Tween, dur: float) -> void:
+	tw.tween_property(motion, "position", Vector3.ZERO, dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(motion, "rotation", Vector3.ZERO, dur)
+	tw.parallel().tween_property(motion, "scale", Vector3.ONE, dur * 0.8)
+	for v in ["lean", "crouch", "head_pitch", "jaw_open", "squint", "tail_lash", "head_yaw"]:
+		tw.parallel().tween_property(self, v, 0.0, dur)
+
+
+## How far back (local units) a knockdown carries the body; lets a camera
+## frame where it will land.
+func knockback_distance(kind: String) -> float:
+	var back := clampf(1.6 / model_scale, 0.8, 2.2)
+	return {"thrown": back, "launched": back * 1.2}.get(kind, back * 0.4)
+
+
+## Reaction to a finishing blow, ending in the fainted pose. `kind`:
+##   "thrown"   gripped and shaken for `hold` seconds, then flung aside
+##   "launched" tossed up and back, lands on its side
+##   "crushed"  slammed flat, then topples
+## Returns the time until it is down.
+func knockdown(kind: String, hold: float = 0.0) -> float:
+	var tw := _new_tween()
+	flash = 1.0
+	squint = 1.0
+	jaw_open = 0.6
+	tw.tween_property(self, "flash", 0.0, 0.3).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	var back := knockback_distance("thrown")
+	var t := 0.0
+	match kind:
+		"thrown":
+			tw.parallel().tween_property(motion, "scale", _squash(0.86), 0.06)
+			var steps := maxi(1, int(round(hold / 0.09)))
+			for i in steps:
+				var sgn := 1.0 if i % 2 == 0 else -1.0
+				tw.tween_property(motion, "rotation:y", 0.22 * sgn, 0.09).set_trans(Tween.TRANS_SINE)
+				tw.parallel().tween_property(motion, "rotation:z", 0.1 * sgn, 0.09)
+			tw.tween_property(motion, "rotation:y", 0.0, 0.05)
+			tw.tween_property(motion, "position:z", back, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tw.parallel().tween_method(func(v: float): motion.position.y = sin(v * PI) * 0.55, 0.0, 1.0, 0.42)
+			tw.parallel().tween_property(motion, "rotation:z", 1.45, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw.parallel().tween_property(motion, "scale", Vector3.ONE, 0.2)
+			t = 0.06 + steps * 0.09 + 0.05 + 0.42
+		"launched":
+			tw.parallel().tween_property(motion, "scale", _squash(0.8), 0.06)
+			tw.tween_property(motion, "position:z", back * 1.2, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tw.parallel().tween_method(func(v: float): motion.position.y = sin(v * PI) * 1.4, 0.0, 1.0, 0.6)
+			tw.parallel().tween_property(motion, "rotation:x", -0.5, 0.3)
+			tw.parallel().tween_property(motion, "rotation:z", 1.45, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+			tw.parallel().tween_property(motion, "scale", _stretch(1.1), 0.2)
+			tw.tween_property(motion, "rotation:x", 0.0, 0.2)
+			tw.parallel().tween_property(motion, "scale", _squash(0.9), 0.08)
+			t = 0.06 + 0.6
+		_:  # crushed
+			tw.parallel().tween_property(motion, "scale", _squash(0.62), 0.07).set_ease(Tween.EASE_OUT)
+			tw.parallel().tween_property(motion, "position:y", -0.1 * height, 0.07)
+			tw.tween_interval(0.18)
+			tw.tween_property(motion, "scale", _squash(0.9), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.parallel().tween_property(motion, "position:z", back * 0.4, 0.3)
+			tw.tween_property(motion, "rotation:z", 1.45, 0.5).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+			t = 0.07 + 0.18 + 0.18 + 0.5
+	# Down: the same resting pose as defeat().
+	tw.tween_property(motion, "position:y", -0.08 * height, 0.25)
+	tw.parallel().tween_property(motion, "scale", Vector3.ONE, 0.25)
+	tw.parallel().tween_property(self, "jaw_open", 0.5, 0.25)
+	tw.parallel().tween_property(self, "squint", 1.8, 0.25)
+	tw.parallel().tween_property(self, "head_pitch", -0.3, 0.25)
+	tw.tween_callback(func(): fainted = true)
+	return t + 0.25
+
+
+## Jumps straight to the knocked-down pose (a skipped finisher).
+func lie_down() -> void:
+	if _tween and _tween.is_valid():
+		_tween.kill()
+	_reset_values()
+	motion.position = Vector3(0, -0.08 * height, knockback_distance("thrown") * 0.6)
+	motion.rotation.z = 1.45
+	jaw_open = 0.5
+	squint = 1.8
+	head_pitch = -0.3
+	fainted = true
 
 
 func _hop(v: float) -> void:
