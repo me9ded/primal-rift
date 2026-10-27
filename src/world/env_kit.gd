@@ -8,14 +8,14 @@ const THEMES := {
 	"station": {
 		"sky_top": Color("4a78b8"), "sky_horizon": Color("bcd6ea"), "ground_horizon": Color("6f8a6a"),
 		"sun": Color("fff1d8"), "sun_energy": 1.25, "sun_rot": Vector3(-52, -38, 0), "ambient": Color("a8b8d0"), "ambient_energy": 0.55,
-		"ground_a": Color("6cbf4a"), "ground_b": Color("5aa940"), "path": Color("c8b48a"), "fog": Color("cfe9f4"), "fog_density": 0.0035,
+		"ground_a": Color("6cbf4a"), "ground_b": Color("41964a"), "path": Color("c8b48a"), "fog": Color("cfe9f4"), "fog_density": 0.0035,
 		"trees": 0.6, "rocks": 0.4, "crystals": 0.0, "tree_leaf": Color("4f8f3a"), "tree_trunk": Color("6a4a32"), "rock": Color("8a8a84"),
 		"anime_sky": true, "sky_zenith": Color("3474d8"), "sky_bright": Color("c6e8fb"), "forged": true,
 	},
 	"basin": {
 		"sky_top": Color("3f7ec4"), "sky_horizon": Color("cfe6e6"), "ground_horizon": Color("5c7a46"),
 		"sun": Color("fff3d6"), "sun_energy": 1.3, "sun_rot": Vector3(-48, -30, 0), "ambient": Color("a8c0b8"), "ambient_energy": 0.55,
-		"ground_a": Color("6cbf4a"), "ground_b": Color("58a83f"), "path": Color("b9a274"), "fog": Color("cfe9f4"), "fog_density": 0.0035,
+		"ground_a": Color("6cbf4a"), "ground_b": Color("3f9440"), "path": Color("c9ad7c"), "fog": Color("cfe9f4"), "fog_density": 0.0035,
 		"trees": 1.0, "rocks": 0.5, "crystals": 0.2, "tree_leaf": Color("3f8a34"), "tree_trunk": Color("5f422c"), "rock": Color("8c8c7a"),
 		"water": [Color("5cc6d8"), Color("2a74a8")],
 		"anime_sky": true, "sky_zenith": Color("2f6fd6"), "sky_bright": Color("bfe6fb"), "forged": true,
@@ -23,10 +23,11 @@ const THEMES := {
 	"mesa": {
 		"sky_top": Color("4e86c6"), "sky_horizon": Color("e8c49a"), "ground_horizon": Color("a86a42"),
 		"sun": Color("ffe2b8"), "sun_energy": 1.1, "sun_rot": Vector3(-40, -60, 0), "ambient": Color("c0a08a"), "ambient_energy": 0.4,
-		"ground_a": Color("a8613a"), "ground_b": Color("955634"), "path": Color("c49c70"), "fog": Color("f2d6b0"), "fog_density": 0.004,
+		"ground_a": Color("b8693c"), "ground_b": Color("8a4a2e"), "path": Color("c49c70"), "fog": Color("f2d6b0"), "fog_density": 0.004,
 		"trees": 0.15, "rocks": 1.4, "crystals": 0.35, "tree_leaf": Color("8a9a4a"), "tree_trunk": Color("6a4a32"), "rock": Color("b86a44"),
 		"anime_sky": true, "sky_zenith": Color("2f78d8"), "sky_bright": Color("f8dcae"), "forged": true, "prefix": "mesa_",
-		"flora": 0.45, "crystal": Color("ffcf4a"),
+		"flora": 0.45, "crystal": Color("ffcf4a"), "surface": 1,
+		"specks": [Color("f2d8a8"), Color("8a4a32")], "speck_density": 0.8,
 		# [prop, per-100m² density, spacing, scale range, obstacle radius per unit scale]
 		"extras": [["mesa_hoodoo", 0.16, 7.0, Vector2(0.8, 1.35), 1.3]],
 	},
@@ -37,7 +38,8 @@ const THEMES := {
 		"trees": 0.1, "rocks": 1.2, "crystals": 0.6, "tree_leaf": Color("5a4a3a"), "tree_trunk": Color("2a2020"), "rock": Color("2e2a2c"),
 		"lava": [Color("ffb02e"), Color("d8340e")],
 		"anime_sky": true, "sky_zenith": Color("2a1642"), "sky_bright": Color("ff7a3a"), "forged": true, "prefix": "caldera_",
-		"flora": 0.35, "crystal": Color("ff8a2a"),
+		"flora": 0.35, "crystal": Color("ff8a2a"), "surface": 2,
+		"specks": [Color("6a6060"), Color("ff9a3a")], "speck_density": 0.5,
 		"extras": [["caldera_basalt", 0.28, 3.5, Vector2(0.8, 1.4), 1.1], ["caldera_vent", 0.1, 5.0, Vector2(0.8, 1.15), 1.1]],
 	},
 	"menu": {
@@ -129,6 +131,11 @@ static func ground(parent: Node, theme_id: String, half_size: float, path_width:
 	sm.set_shader_parameter("color_b", th.ground_b)
 	sm.set_shader_parameter("color_path", th.path)
 	sm.set_shader_parameter("path_width", path_width)
+	sm.set_shader_parameter("surface", int(th.get("surface", 0)))
+	if th.has("specks"):
+		sm.set_shader_parameter("speck_a", th.specks[0])
+		sm.set_shader_parameter("speck_b", th.specks[1])
+	sm.set_shader_parameter("speck_density", float(th.get("speck_density", 0.6)))
 	mi.material_override = sm
 	parent.add_child(mi)
 	return mi

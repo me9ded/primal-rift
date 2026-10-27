@@ -35,12 +35,22 @@ func _shot(name: String) -> void:
 ## Steady-state frame rate: lowest of three one-second readings taken after
 ## the scene has settled (first-use shader compiles excluded).
 func _perf(name: String) -> void:
+	var vp := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(vp, true)
 	await _wait(2.0)
 	var lo := 1000.0
+	var gpu := 0.0
+	var n := 0
 	for i in 3:
-		await _wait(1.0)
+		for f in 20:
+			await get_tree().process_frame
+			gpu += RenderingServer.viewport_get_measured_render_time_gpu(vp)
+			n += 1
+		await _wait(0.7)
 		lo = minf(lo, Engine.get_frames_per_second())
-	print("TOUR steady fps %s: %d" % [name, int(lo)])
+	# The GPU timer reads 0 on some renderers/drivers; only print it when real.
+	var g := gpu / maxf(1.0, n)
+	print("TOUR steady fps %s: %d%s" % [name, int(lo), (" (GPU %.2f ms/frame)" % g) if g > 0.0 else ""])
 
 
 func _dialogue():
