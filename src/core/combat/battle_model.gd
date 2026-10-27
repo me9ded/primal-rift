@@ -32,6 +32,8 @@ var defeated_enemies: Array = []  # Combatants knocked out, for rewards
 var participants: Dictionary = {}  # player instance uid -> true
 var _pending_state: int = State.PLAYER_SELECT
 var last_enemy_action := ""
+var rewards_applied := false  # set by Campaign.apply_battle_result
+var reward_summary: Dictionary = {}
 
 
 ## config keys: kind ("wild"|"trainer"), personality, trainer_id, region, seed

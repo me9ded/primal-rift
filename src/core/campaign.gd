@@ -104,9 +104,7 @@ static func collect_relic(profile, region_id: String, relic_id: String) -> Dicti
 		out.bonus = {"fragments": {}, "xp": int(bonus.get("xp", 0))}
 		_grant(profile, bonus.get("fragments", {}), out.bonus.xp, out.bonus.fragments, ups)
 		profile.set_flag("relics_complete:" + region_id)
-	for inst in profile.team_instances():
-		if ups.has(inst.uid):
-			out.level_ups.append(ups[inst.uid])
+	out.level_ups = _ups_in_team_order(profile, ups)
 	return out
 
 
@@ -115,31 +113,53 @@ static func _grant(profile, fragments: Dictionary, xp: int, into: Dictionary, up
 		profile.fossils.add(sp, int(fragments[sp]))
 		profile.seen_species[sp] = true
 		into[sp] = int(into.get(sp, 0)) + int(fragments[sp])
-	if xp > 0:
-		for inst in profile.team_instances():
-			var r := Progression.add_xp(inst, xp)
-			if int(r.levels) <= 0:
-				continue
-			if ups.has(inst.uid):
-				ups[inst.uid].new_level = r.new_level
-				ups[inst.uid].new_moves.append_array(r.new_moves)
-			else:
-				ups[inst.uid] = {"uid": inst.uid, "old_level": r.old_level, "new_level": r.new_level, "new_moves": r.new_moves.duplicate()}
+	_team_xp(profile, xp, ups)
+
+
+## Gives every team member `xp` and records level-ups in `ups` (uid ->
+## {uid, old_level, new_level, new_moves}), merging repeated grants.
+static func _team_xp(profile, xp: int, ups: Dictionary) -> void:
+	if xp <= 0:
+		return
+	for inst in profile.team_instances():
+		var r := Progression.add_xp(inst, xp)
+		if int(r.levels) <= 0:
+			continue
+		if ups.has(inst.uid):
+			ups[inst.uid].new_level = r.new_level
+			ups[inst.uid].new_moves.append_array(r.new_moves)
+		else:
+			ups[inst.uid] = {"uid": inst.uid, "old_level": r.old_level, "new_level": r.new_level, "new_moves": r.new_moves.duplicate()}
+
+
+static func _ups_in_team_order(profile, ups: Dictionary) -> Array:
+	var out: Array = []
+	for inst in profile.team_instances():
+		if ups.has(inst.uid):
+			out.append(ups[inst.uid])
+	return out
 
 
 ## Applies everything a finished battle gives the player. `model` is the
 ## finished BattleModel; `team` the player's DinoInstances that took part.
+## Applies once per model: calling it again returns the first summary and
+## grants nothing more.
 static func apply_battle_result(profile, model, team: Array, rng: RandomNumberGenerator) -> Dictionary:
+	if model.rewards_applied:
+		return model.reward_summary
 	var cfg: Dictionary = model.config
 	var kind: String = cfg.get("kind", "wild")
 	var trainer_id: String = cfg.get("trainer_id", "")
 	var tdata := DataDB.trainer(trainer_id)
-	var summary := {"result": model.result, "xp": {}, "fragments": {}, "flags": [], "quests": [], "quest_rewards": {}, "total_xp": 0}
+	var summary := {"result": model.result, "xp": {}, "fragments": {}, "flags": [], "quests": [],
+		"quest_rewards": {"fragments": {}, "xp": 0, "level_ups": []}, "total_xp": 0}
 	for e in model.enemy_team:
 		profile.seen_species[e.species_id] = true
 	if model.result != "victory":
 		if model.result in ["defeat", "draw"]:
 			profile.stats.battles_lost = int(profile.stats.battles_lost) + 1
+			model.rewards_applied = true
+			model.reward_summary = summary
 		return summary
 	profile.stats.battles_won = int(profile.stats.battles_won) + 1
 	var total_xp := 0
@@ -180,12 +200,26 @@ static func apply_battle_result(profile, model, team: Array, rng: RandomNumberGe
 	done.append_array(profile.quests.collect_completed())
 	summary.quests = done
 	summary.quest_rewards = apply_quest_rewards(profile, done)
+	# Quest XP lands after the battle XP: fold its level-ups into the same
+	# per-dinosaur entries so the results screen shows the final levels.
+	for up in summary.quest_rewards.level_ups:
+		var entry: Dictionary = summary.xp.get(up.uid, {})
+		if entry.is_empty():
+			entry = {"xp": 0, "levels": 0, "old_level": up.old_level, "new_level": up.old_level, "new_moves": []}
+			summary.xp[up.uid] = entry
+		entry.new_level = up.new_level
+		entry.levels = int(up.new_level) - int(entry.old_level)
+		entry.new_moves = entry.new_moves + up.new_moves
+	model.rewards_applied = true
+	model.reward_summary = summary
 	return summary
 
 
-## Grants rewards for completed quests and marks them in flags.
+## Grants rewards for completed quests and marks them in flags. Returns
+## {fragments, xp, level_ups}; level_ups as in collect_relic().
 static func apply_quest_rewards(profile, quest_ids: Array) -> Dictionary:
-	var out := {"fragments": {}, "xp": 0}
+	var out := {"fragments": {}, "xp": 0, "level_ups": []}
+	var ups := {}
 	for qid in quest_ids:
 		profile.set_flag("quest_done:" + String(qid))
 		var r: Dictionary = DataDB.quest(qid).get("rewards", {})
@@ -195,8 +229,8 @@ static func apply_quest_rewards(profile, quest_ids: Array) -> Dictionary:
 		var xp := int(r.get("xp", 0))
 		if xp > 0:
 			out.xp += xp
-			for inst in profile.team_instances():
-				Progression.add_xp(inst, xp)
+			_team_xp(profile, xp, ups)
+	out.level_ups = _ups_in_team_order(profile, ups)
 	# Completing quests can set flags that start new ones.
 	profile.quests.refresh_auto(profile.flags)
 	return out
@@ -214,11 +248,12 @@ static func revive(profile, species_id: String, level_override: int = -1) -> Dic
 	return r
 
 
-## Sets a story flag and processes quests that depend on it.
-static func set_story_flag(profile, flag: String) -> Array:
+## Sets a story flag and processes quests that depend on it. Returns the
+## completed quest ids; `rewards` (optional) receives apply_quest_rewards().
+static func set_story_flag(profile, flag: String, rewards: Dictionary = {}) -> Array:
 	profile.set_flag(flag)
 	var done: Array = profile.quests.notify("flag", {"flag": flag}, profile.flags)
 	done.append_array(profile.quests.collect_completed())
-	apply_quest_rewards(profile, done)
+	rewards.merge(apply_quest_rewards(profile, done), true)
 	profile.quests.refresh_auto(profile.flags)
 	return done

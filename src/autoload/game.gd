@@ -306,6 +306,19 @@ func announce_quests(done: Array) -> void:
 			notify("Reward: " + ", ".join(bits), "reward")
 
 
+## Announce dinosaurs that levelled outside a battle (relics, quest XP).
+## `level_ups`: [{uid, old_level, new_level, new_moves}].
+func announce_level_ups(level_ups: Array) -> void:
+	for up in level_ups:
+		var inst = profile.get_instance(String(up.uid))
+		var who: String = inst.display_name() if inst else "Your dinosaur"
+		notify("▲ %s level up! Lv %d → %d" % [who, int(up.old_level), int(up.new_level)], "reward")
+		for mid in up.new_moves:
+			notify("★ %s learned %s" % [who, DataDB.get_move(mid).get("name", mid)], "reward")
+	if not level_ups.is_empty():
+		Audio.sfx("level_up", -4.0)
+
+
 static func format_time(seconds: float) -> String:
 	var s := int(seconds)
 	return "%d:%02d:%02d" % [s / 3600, (s / 60) % 60, s % 60]

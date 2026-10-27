@@ -199,6 +199,7 @@ func dig(site_id: String) -> void:
 		Game.notify("Found %d %s fragment%s  (%d/%d)%s" % [int(r.drops[sp]), DataDB.get_species(sp).get("name", sp), "s" if int(r.drops[sp]) > 1 else "", have, need,
 			" · Ready to revive!" if have >= need else ""], "reward")
 	Game.announce_quests(r.get("quests", []))
+	Game.announce_level_ups(r.get("quest_rewards", {}).get("level_ups", []))
 	Game.save_game(true)
 	refresh()
 
@@ -221,14 +222,7 @@ func collect_relic(relic_id: String) -> void:
 	Game.notify("Amber relic %d/%d  ·  %s  ·  +%d XP to the team" % [c[0], c[1], _fragment_text(r.fragments), r.xp], "reward")
 	if r.set_complete:
 		Game.notify("All relics in %s found!  %s  ·  +%d XP" % [region.get("name", region_id), _fragment_text(r.bonus.fragments), r.bonus.xp], "reward")
-	for up in r.level_ups:
-		var inst = Game.profile.get_instance(up.uid)
-		var who: String = inst.display_name() if inst else "Your dinosaur"
-		Game.notify("▲ %s level up! Lv %d → %d" % [who, int(up.old_level), int(up.new_level)], "reward")
-		for mid in up.new_moves:
-			Game.notify("★ %s learned %s" % [who, DataDB.get_move(mid).get("name", mid)], "reward")
-	if not r.level_ups.is_empty():
-		Audio.sfx("level_up", -4.0)
+	Game.announce_level_ups(r.level_ups)
 	Game.save_game(true)
 	refresh()
 
@@ -308,6 +302,7 @@ func _talk(npc_id: String) -> void:
 		for qid in r.started:
 			Game.notify("New quest: %s" % DataDB.quest(qid).get("title", qid), "quest")
 		Game.announce_quests(r.completed)
+		Game.announce_level_ups(r.level_ups)
 		refresh()
 		if r.battle != "":
 			_start_trainer_battle(r.battle))

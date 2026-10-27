@@ -23,9 +23,10 @@ static func branch_for(npc_id: String, profile) -> Dictionary:
 
 
 ## Runs the non-battle actions of a branch. Returns
-## {"battle": trainer_id or "", "started": [quest ids], "completed": [quest ids]}.
+## {"battle": trainer_id or "", "started": [quest ids], "completed": [quest ids],
+## "level_ups": [as Campaign.collect_relic()]}.
 static func apply_actions(profile, actions: Array) -> Dictionary:
-	var out := {"battle": "", "started": [], "completed": []}
+	var out := {"battle": "", "started": [], "completed": [], "level_ups": []}
 	for a in actions:
 		var s := String(a)
 		var parts := s.split(":", true, 1)
@@ -40,7 +41,7 @@ static func apply_actions(profile, actions: Array) -> Dictionary:
 	# A quest can be complete the moment it starts (objective already met).
 	var done: Array = profile.quests.collect_completed()
 	if done.size() > 0:
-		Campaign.apply_quest_rewards(profile, done)
+		out.level_ups = Campaign.apply_quest_rewards(profile, done).level_ups
 		out.completed = done
 	return out
 
