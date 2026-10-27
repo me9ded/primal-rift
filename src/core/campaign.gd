@@ -84,7 +84,9 @@ static func relic_count(profile, region_id: String) -> Array:
 
 
 ## Picks up a hidden amber relic: its fragments and team XP, plus the
-## region's set bonus when it is the last one there.
+## region's set bonus when it is the last one there. `level_ups` lists team
+## members that levelled: {uid, old_level, new_level, new_moves}, with the
+## relic and set-bonus XP merged into one entry per dinosaur.
 static func collect_relic(profile, region_id: String, relic_id: String) -> Dictionary:
 	var relic := find_relic(region_id, relic_id)
 	if relic.is_empty():
@@ -92,26 +94,37 @@ static func collect_relic(profile, region_id: String, relic_id: String) -> Dicti
 	if profile.relics.has(relic_id):
 		return {"ok": false, "reason": "Already collected."}
 	profile.relics[relic_id] = true
-	var out := {"ok": true, "reason": "", "fragments": {}, "xp": int(relic.get("xp", 0)), "set_complete": false, "bonus": {}}
-	_grant(profile, relic.get("fragments", {}), out.xp, out.fragments)
+	var out := {"ok": true, "reason": "", "fragments": {}, "xp": int(relic.get("xp", 0)), "set_complete": false, "bonus": {}, "level_ups": []}
+	var ups := {}
+	_grant(profile, relic.get("fragments", {}), out.xp, out.fragments, ups)
 	var c := relic_count(profile, region_id)
 	if c[0] == c[1]:
 		var bonus: Dictionary = DataDB.region(region_id).get("relic_bonus", {})
 		out.set_complete = true
 		out.bonus = {"fragments": {}, "xp": int(bonus.get("xp", 0))}
-		_grant(profile, bonus.get("fragments", {}), out.bonus.xp, out.bonus.fragments)
+		_grant(profile, bonus.get("fragments", {}), out.bonus.xp, out.bonus.fragments, ups)
 		profile.set_flag("relics_complete:" + region_id)
+	for inst in profile.team_instances():
+		if ups.has(inst.uid):
+			out.level_ups.append(ups[inst.uid])
 	return out
 
 
-static func _grant(profile, fragments: Dictionary, xp: int, into: Dictionary) -> void:
+static func _grant(profile, fragments: Dictionary, xp: int, into: Dictionary, ups: Dictionary) -> void:
 	for sp in fragments:
 		profile.fossils.add(sp, int(fragments[sp]))
 		profile.seen_species[sp] = true
 		into[sp] = int(into.get(sp, 0)) + int(fragments[sp])
 	if xp > 0:
 		for inst in profile.team_instances():
-			Progression.add_xp(inst, xp)
+			var r := Progression.add_xp(inst, xp)
+			if int(r.levels) <= 0:
+				continue
+			if ups.has(inst.uid):
+				ups[inst.uid].new_level = r.new_level
+				ups[inst.uid].new_moves.append_array(r.new_moves)
+			else:
+				ups[inst.uid] = {"uid": inst.uid, "old_level": r.old_level, "new_level": r.new_level, "new_moves": r.new_moves.duplicate()}
 
 
 ## Applies everything a finished battle gives the player. `model` is the

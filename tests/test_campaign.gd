@@ -165,3 +165,37 @@ func test_amber_relics_reward_and_set_bonus() -> void:
 	old.erase("relics")
 	assert_eq(q.load_dict(old), "")
 	assert_eq(q.relics.size(), 0)
+
+
+func test_relic_xp_reports_level_ups_and_new_moves() -> void:
+	var Stats = load("res://src/core/stats.gd")
+	var p := _new_game()
+	# A young Emberfang alone on the team, so levels unlock moves
+	# (Smolder Roar at Lv 3, Inferno Rush at Lv 5).
+	var d = p.add_dino("emberfang", 2, "test")
+	p.set_team([d.uid])
+	var relics: Array = DataDB.region("verdant_basin").relics
+	d.xp = Stats.xp_to_next(2) - 1
+	var r := Campaign.collect_relic(p, "verdant_basin", relics[0].id)
+	assert_eq(r.level_ups.size(), 1, "the levelled dinosaur is reported")
+	assert_eq(r.level_ups[0].uid, d.uid)
+	assert_eq(r.level_ups[0].old_level, 2)
+	assert_eq(r.level_ups[0].new_level, 3)
+	assert_eq(r.level_ups[0].new_moves, ["smolder_roar"])
+	# A relic that levels nobody reports nothing.
+	d.xp = 0
+	r = Campaign.collect_relic(p, "verdant_basin", relics[1].id)
+	assert_eq(r.level_ups.size(), 0)
+	Campaign.collect_relic(p, "verdant_basin", relics[2].id)
+	# Last relic: its XP takes Lv 3 -> 4 (no move), then the set bonus takes
+	# it past Lv 5 (Inferno Rush). One merged entry spans both grants.
+	d.level = 3
+	d.xp = Stats.xp_to_next(3) - 1
+	r = Campaign.collect_relic(p, "verdant_basin", relics[3].id)
+	assert_true(r.set_complete)
+	assert_eq(r.level_ups.size(), 1)
+	assert_eq(r.level_ups[0].old_level, 3)
+	assert_eq(r.level_ups[0].new_level, d.level)
+	assert_true(d.level >= 5)
+	assert_eq(r.level_ups[0].new_moves, ["inferno_rush"])
+	assert_eq(r.level_ups[0].new_moves, Stats.moves_unlocked_between("emberfang", 3, d.level))

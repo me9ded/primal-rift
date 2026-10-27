@@ -216,6 +216,14 @@ func collect_relic(relic_id: String) -> void:
 	Game.notify("Amber relic %d/%d  ·  %s  ·  +%d XP to the team" % [c[0], c[1], _fragment_text(r.fragments), r.xp], "reward")
 	if r.set_complete:
 		Game.notify("All relics in %s found!  %s  ·  +%d XP" % [region.get("name", region_id), _fragment_text(r.bonus.fragments), r.bonus.xp], "reward")
+	for up in r.level_ups:
+		var inst = Game.profile.get_instance(up.uid)
+		var who: String = inst.display_name() if inst else "Your dinosaur"
+		Game.notify("▲ %s level up! Lv %d → %d" % [who, int(up.old_level), int(up.new_level)], "reward")
+		for mid in up.new_moves:
+			Game.notify("★ %s learned %s" % [who, DataDB.get_move(mid).get("name", mid)], "reward")
+	if not r.level_ups.is_empty():
+		Audio.sfx("level_up", -4.0)
 	Game.save_game(true)
 	refresh()
 
