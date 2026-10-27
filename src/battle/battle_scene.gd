@@ -58,6 +58,9 @@ func _ready() -> void:
 	add_child(ui)
 	ui.card_chosen.connect(_on_card)
 	ui.run_requested.connect(_on_run)
+	ui.pause_requested.connect(func():
+		if not _ended and Game.main and not auto_play:
+			Game.main.open_screen("pause"))
 	ui.result_action.connect(_on_result_action)
 	var boss: bool = DataDB.trainer(String(config.get("trainer_id", ""))).get("boss", false)
 	Audio.music("boss" if boss else "battle", 0.6)

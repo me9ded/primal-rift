@@ -7,6 +7,7 @@ const UI = preload("res://src/ui/ui_kit.gd")
 const DataDB = preload("res://src/core/data_db.gd")
 const Stats = preload("res://src/core/stats.gd")
 const Campaign = preload("res://src/core/campaign.gd")
+const SafeArea = preload("res://src/ui/safe_area.gd")
 
 var _region: Label
 var _region_sub: Label
@@ -24,7 +25,7 @@ var _region_base := ""
 
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	SafeArea.fit(self)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UI.theme()
 	# Region plate (top-left)
@@ -115,7 +116,9 @@ func _build_hints() -> void:
 	for ch in _hint.get_children():
 		ch.queue_free()
 	var rows: Array
-	if UI.pad_prompts():
+	if Game.using_touch and not UI.pad_prompts():
+		rows = []  # the on-screen controls explain themselves
+	elif UI.pad_prompts():
 		rows = [[["LS", "", "Move"], ["RS", "", "Camera"], ["LB", "", "Sprint"], ["A", "", "Interact"]],
 			[["Y", "", "Team"], ["View", "", "Collection"], ["RB", "", "Fossils"], ["D-pad ↑", "", "Journal"], ["D-pad ↓", "", "Map"], ["Menu", "", "Pause"]]]
 	else:
@@ -239,7 +242,10 @@ func show_prompt(text: String, progress: float = -1.0) -> void:
 	var action := text.trim_prefix("Hold E  ").trim_prefix("E  ")
 	if hold:
 		_prompt_row.add_child(UI.label("HOLD", 15, UI.AMBER, true, 4))
-	_prompt_row.add_child(UI.pad_glyph("A", 28) if UI.pad_prompts() else UI.key_glyph("E", 28))
+	if UI.pad_prompts():
+		_prompt_row.add_child(UI.pad_glyph("A", 28))
+	elif not Game.using_touch:
+		_prompt_row.add_child(UI.key_glyph("E", 28))
 	if _prompt_label.get_parent():
 		_prompt_row.move_child(_prompt_label, -1)
 	else:

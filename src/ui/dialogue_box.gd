@@ -6,6 +6,7 @@ extends Control
 const UI = preload("res://src/ui/ui_kit.gd")
 const DataDB = preload("res://src/core/data_db.gd")
 const Portrait = preload("res://src/visual/portrait.gd")
+const SafeArea = preload("res://src/ui/safe_area.gd")
 
 signal finished
 
@@ -39,8 +40,9 @@ func _ready() -> void:
 	_frame.anchor_bottom = 1.0
 	_frame.offset_left = -500
 	_frame.offset_right = 500
-	_frame.offset_top = -214
-	_frame.offset_bottom = -24
+	var bottom: float = SafeArea.insets(get_viewport()).bottom
+	_frame.offset_top = -214 - bottom
+	_frame.offset_bottom = -24 - bottom
 	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_frame)
 	var p := PanelContainer.new()

@@ -22,6 +22,12 @@ if [[ $unit_only -eq 0 ]]; then
   run "Battle scene smoke test" "$GODOT" --headless --path . -s res://tests/smoke_battle.gd
   run "Full game smoke test" "$GODOT" --headless --path . -s res://tests/smoke_game.gd
   run "Controller smoke test" "$GODOT" --headless --path . -s res://tests/smoke_pad.gd
+  # Headless Godot ignores GUI pointer input, so the touch test needs a window.
+  if [[ "$(uname)" == "Darwin" || -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]; then
+    run "Touch smoke test (windowed)" "$GODOT" --path . --resolution 1280x720 -s res://tests/smoke_touch.gd
+  else
+    echo; echo "== Touch smoke test: SKIPPED (needs a display; headless Godot drops pointer input)"
+  fi
 fi
 echo
 if [[ $status -eq 0 ]]; then echo "ALL CHECKS PASSED"; else echo "SOME CHECKS FAILED"; fi

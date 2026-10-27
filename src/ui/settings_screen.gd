@@ -18,8 +18,10 @@ func _build(b: VBoxContainer) -> void:
 	_slider(col, "Music volume", "music_volume", 0.0, 1.0, 0.05, true)
 	_slider(col, "Effects volume", "sfx_volume", 0.0, 1.0, 0.05, true)
 	_section(col, "Display")
-	_toggle(col, "Fullscreen", "fullscreen")
-	_toggle(col, "V-Sync", "vsync")
+	if not OS.has_feature("mobile"):
+		_toggle(col, "Fullscreen", "fullscreen")
+		_toggle(col, "V-Sync", "vsync")
+	_toggle(col, "Show frame time", "show_fps")
 	_section(col, "Graphics")
 	_choice(col, "Shadows & effects", "shadows", ["Off", "Low", "Medium", "High"])
 	_slider(col, "Render scale", "render_scale", 0.5, 1.0, 0.05, true)
@@ -31,6 +33,9 @@ func _build(b: VBoxContainer) -> void:
 	_slider(col, "Battle speed", "battle_speed", 0.75, 2.0, 0.25, false)
 	_toggle(col, "Camera shake", "camera_shake")
 	_toggle(col, "Reduced effects (fewer flashes and particles)", "reduced_effects")
+	_choice(col, "Knockout finishers", "finishers", ["Off", "Short", "Full"])
+	_section(col, "Touch")
+	_choice(col, "On-screen touch controls", "touch_controls", ["Auto", "Always", "Never"])
 	_section(col, "Controller")
 	_choice(col, "Button prompts", "button_prompts", ["Auto", "Xbox controller", "Keyboard"])
 	_slider(col, "Stick dead zone", "stick_deadzone", 0.05, 0.5, 0.05, true)
@@ -102,8 +107,9 @@ func _choice(col: VBoxContainer, text: String, key: String, names: Array) -> voi
 
 
 func _reset() -> void:
-	for k in Settings.DEFAULTS:
-		Game.settings.values[k] = Settings.DEFAULTS[k]
+	var d := Settings.defaults()
+	for k in d:
+		Game.settings.values[k] = d[k]
 	Game.apply_settings()
 	Game.settings.save_file()
 	# Rebuild to show the defaults.

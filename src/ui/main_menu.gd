@@ -3,6 +3,7 @@ extends Control
 ## or "quit". The 3D backdrop behind it is built by main.gd.
 
 const UI = preload("res://src/ui/ui_kit.gd")
+const SafeArea = preload("res://src/ui/safe_area.gd")
 
 signal chosen(action: String)
 
@@ -29,11 +30,12 @@ func _ready() -> void:
 	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
+	var inset := SafeArea.insets(get_viewport())
 	var left := UI.vbox(14)
 	left.anchor_top = 0.0
 	left.anchor_bottom = 1.0
-	left.offset_left = 80
-	left.offset_right = 600
+	left.offset_left = 80 + inset.left
+	left.offset_right = 600 + inset.left
 	left.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(left)
 	var logo := UI.vbox(-42)
@@ -81,7 +83,7 @@ func _ready() -> void:
 	var ver := UI.label("v%s · original game · all audio & models procedurally generated" % ProjectSettings.get_setting("application/config/version", "1.0"), 12, UI.MUTED, false, 6)
 	ver.anchor_top = 1.0
 	ver.anchor_bottom = 1.0
-	ver.offset_left = 20
-	ver.offset_top = -30
+	ver.offset_left = 20 + inset.left
+	ver.offset_top = -30 - inset.bottom
 	add_child(ver)
 	UI.fade_in(self, 0.6)

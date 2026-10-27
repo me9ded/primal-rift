@@ -15,6 +15,7 @@ const WildDino = preload("res://src/world/wild_dino.gd")
 const DinoBuilder = preload("res://src/visual/dino_builder.gd")
 const Vfx = preload("res://src/visual/vfx.gd")
 const HUD = preload("res://src/ui/hud.gd")
+const TouchControls = preload("res://src/ui/touch_controls.gd")
 const RegionBuilder = preload("res://src/world/region_builder.gd")
 const UI = preload("res://src/ui/ui_kit.gd")
 
@@ -32,6 +33,7 @@ var spawn_yaw := 0.0
 var player
 var companion
 var hud
+var touch  # on-screen controls, shown while the touchscreen is in use
 var hud_layer: CanvasLayer
 var rng := RandomNumberGenerator.new()
 var obstacles: Array = []  # [Vector2 centre, radius]
@@ -87,6 +89,9 @@ func _ready() -> void:
 	hud = HUD.new()
 	hud_layer.add_child(hud)
 	hud.set_region(region_id)
+	touch = TouchControls.new()
+	touch.world = self
+	hud_layer.add_child(touch)
 	refresh()
 	Audio.music(String(region.get("music", "field")), 1.2)
 

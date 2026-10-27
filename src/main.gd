@@ -16,6 +16,7 @@ const MainMenu = preload("res://src/ui/main_menu.gd")
 const DialogueBox = preload("res://src/ui/dialogue_box.gd")
 const StarterSelect = preload("res://src/ui/starter_select.gd")
 const ConfirmDialog = preload("res://src/ui/confirm_dialog.gd")
+const PerfOverlay = preload("res://src/ui/perf_overlay.gd")
 const SCREENS := {
 	"pause": preload("res://src/ui/pause_menu.gd"),
 	"team": preload("res://src/ui/team_screen.gd"),
@@ -65,6 +66,7 @@ func _ready() -> void:
 	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast_layer.add_child(fade)
+	toast_layer.add_child(PerfOverlay.new())
 	Game.toast.connect(_on_toast)
 	Game.pad_connection_changed.connect(_on_pad_connection)
 	var tour := ""

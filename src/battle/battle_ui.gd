@@ -9,6 +9,7 @@ const UI = preload("res://src/ui/ui_kit.gd")
 const DataDB = preload("res://src/core/data_db.gd")
 const Stats = preload("res://src/core/stats.gd")
 const Portrait = preload("res://src/visual/portrait.gd")
+const SafeArea = preload("res://src/ui/safe_area.gd")
 const CARD_ART := preload("res://assets/shaders/ui/card_art.gdshader")
 const CARD_FRAME := preload("res://assets/shaders/ui/card_frame.gdshader")
 const WIPE := preload("res://assets/shaders/ui/wipe.gdshader")
@@ -20,9 +21,11 @@ const CATEGORY_INDEX := {"power": 0, "speed": 1, "technique": 2, "guard": 3}
 
 signal card_chosen(action_id: String)
 signal run_requested
+signal pause_requested  # touch: the on-screen menu button
 signal result_action(action: String)  # "continue", "rematch", "retry", "retreat"
 
-var root: Control
+var full: Control  # whole screen: wipes, cut-ins, the results screen
+var root: Control  # inside the safe area: plates, hand, panels
 var plates := {}  # side -> {panel, name, element, level, hp_bar, ghost, hp_label, pips, statuses, team, portrait}
 var hand: HBoxContainer
 var hand_wrap: Control
@@ -37,6 +40,7 @@ var reads_box: HBoxContainer
 var round_label: Label
 var round_pill: PanelContainer
 var run_button: Button
+var pause_button: Button  # touch only: phones have no Esc or Start
 var reveal_box: HBoxContainer
 var result_layer: Control
 var _cards: Array = []
@@ -46,11 +50,15 @@ var _species := {"a": "", "b": ""}
 
 func _ready() -> void:
 	layer = 5
+	full = Control.new()
+	full.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	full.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	full.theme = UI.theme()
+	add_child(full)
 	root = Control.new()
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.theme = UI.theme()
-	add_child(root)
+	full.add_child(root)
+	SafeArea.fit(root)
 	_build_plates()
 	_build_center()
 	_build_hand()
@@ -68,7 +76,7 @@ func _wipe_in() -> void:
 	m.set_shader_parameter("color_a", UI.PANEL)
 	m.set_shader_parameter("color_b", UI.AMBER)
 	w.material = m
-	root.add_child(w)
+	full.add_child(w)
 	var tw := w.create_tween()
 	tw.tween_interval(0.15)
 	tw.tween_method(func(v: float): m.set_shader_parameter("progress", v), 0.0, 1.0, 0.65).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
@@ -393,7 +401,7 @@ func cut_in(side: String, species_id: String, move_name: String, tier: String, e
 	var layer := Control.new()
 	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(layer)
+	full.add_child(layer)
 	var band := Panel.new()
 	band.anchor_right = 1.0
 	band.anchor_top = 0.5
@@ -449,8 +457,8 @@ func cut_in(side: String, species_id: String, move_name: String, tier: String, e
 	tv.add_child(sub)
 	tv.add_child(title)
 	layer.add_child(tv)
-	var w := root.size.x if root.size.x > 0 else 1280.0
-	var h := root.size.y if root.size.y > 0 else 720.0
+	var w := full.size.x if full.size.x > 0 else 1280.0
+	var h := full.size.y if full.size.y > 0 else 720.0
 	# face is positioned inside the band (which starts 200 px off-screen)
 	var face_x := 300.0 if left else w - 120.0
 	face.position = Vector2(face_x + (-500 if left else 500), -60)
@@ -572,7 +580,9 @@ func _build_hand() -> void:
 func _refresh_prompts(wild: bool) -> void:
 	for ch in prompt_row.get_children():
 		ch.queue_free()
-	if UI.pad_prompts():
+	if Game.using_touch and not UI.pad_prompts():
+		prompt_row.add_child(UI.bold("Tap a card to play it", 18, UI.TEXT))
+	elif UI.pad_prompts():
 		prompt_row.add_child(UI.prompt("D-pad", "", "Select", 24))
 		prompt_row.add_child(UI.prompt("A", "", "Play", 24))
 		if wild:
@@ -889,6 +899,19 @@ func _build_side_panels() -> void:
 	run_button.add_theme_font_override("font", UI.display_font())
 	run_button.visible = false
 	root.add_child(run_button)
+	pause_button = UI.button("MENU", func(): pause_requested.emit(), 120)
+	pause_button.custom_minimum_size.y = 72
+	pause_button.anchor_left = 0.5
+	pause_button.anchor_right = 0.5
+	pause_button.offset_left = 120
+	pause_button.offset_right = 240
+	pause_button.offset_top = 10
+	pause_button.focus_mode = Control.FOCUS_NONE
+	pause_button.add_theme_font_override("font", UI.display_font())
+	root.add_child(pause_button)
+	var sync := func(): pause_button.visible = Game.using_touch and result_layer == null
+	UI.follow_device(pause_button, sync)
+	sync.call()
 
 
 func add_log(text: String) -> void:
@@ -920,9 +943,10 @@ func show_results(title: String, color: Color, lines: Array, buttons: Array) -> 
 	clear_reveal()
 	if result_layer:
 		result_layer.queue_free()
+	pause_button.visible = false
 	result_layer = Control.new()
 	result_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.add_child(result_layer)
+	full.add_child(result_layer)
 	result_layer.add_child(UI.backdrop(0.5))
 	# sunburst behind the player's dinosaur
 	var rays := ColorRect.new()
@@ -1010,3 +1034,4 @@ func hide_results() -> void:
 	if result_layer:
 		result_layer.queue_free()
 		result_layer = null
+	pause_button.visible = Game.using_touch
