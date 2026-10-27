@@ -177,6 +177,7 @@ func dig(site_id: String) -> void:
 		Game.notify(r.reason, "warn")
 		return
 	_remove_interactable("site:" + site_id)
+	Game.rumble(0.4, 0.2, 0.25)
 	var n: Dictionary = site_nodes.get(site_id, {})
 	var pos: Vector3 = n.root.global_position if n else player.global_position
 	Audio.sfx("fossil_found")
@@ -512,6 +513,8 @@ func play_revival(inst, done: Callable) -> void:
 	var tw := create_tween()
 	tw.tween_property(cinematic_camera, "global_transform", Transform3D(Basis(), cam_pos).looking_at(chamber + Vector3.UP * h * 0.6, Vector3.UP), 3.0).set_trans(Tween.TRANS_SINE)
 	Audio.sfx("revive")
+	Game.rumble(0.2, 0.0, 1.2)
+	get_tree().create_timer(2.6).timeout.connect(func(): Game.rumble(0.6, 0.8, 0.35))
 	for i in 6:
 		get_tree().create_timer(i * 0.42).timeout.connect(func(): Vfx.aura(self, chamber, "rift", 1.6 - i * 0.15))
 	await get_tree().create_timer(2.4).timeout

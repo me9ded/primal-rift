@@ -5,9 +5,13 @@ extends "res://src/ui/screen.gd"
 signal chosen(action: String)
 
 
-func _init() -> void:
+var in_battle := false
+
+
+func _init(p_in_battle: bool = false) -> void:
 	title = "PAUSED"
 	panel_size = Vector2(420, 0)
+	in_battle = p_in_battle
 
 
 func _build(b: VBoxContainer) -> void:
@@ -15,6 +19,9 @@ func _build(b: VBoxContainer) -> void:
 		["Resume", "resume"], ["Team", "team"], ["Collection", "collection"], ["Fossils", "fossils"],
 		["Journal", "journal"], ["Save Game", "save"], ["Settings", "settings"], ["Quit to Title", "title"],
 	]
+	if in_battle:
+		# Team changes and saving wait until the battle is over.
+		entries = [["Resume", "resume"], ["Settings", "settings"], ["Quit to Title", "title"]]
 	var first: Button = null
 	for e in entries:
 		var btn := UI.button(e[0], func(): _pick(e[1]), 360)

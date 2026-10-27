@@ -72,6 +72,13 @@ func _apply_camera() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not input_enabled:
 		return
+	if event.is_action_pressed("camera_reset"):
+		# Swing the camera round behind the way the player is facing.
+		var target := _yaw + wrapf(model.rotation.y - _yaw, -PI, PI)
+		var tw := create_tween()
+		tw.tween_property(self, "_yaw", target, 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(self, "_pitch", -0.35, 0.25)
+		return
 	if event is InputEventMouseButton:
 		if event.button_index in [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_LEFT]:
 			_dragging = event.pressed
@@ -93,12 +100,14 @@ func _physics_process(delta: float) -> void:
 	var dir := Vector3.ZERO
 	var sprint := false
 	if input_enabled:
-		var turn := Input.get_axis("camera_left", "camera_right") + Input.get_joy_axis(0, JOY_AXIS_RIGHT_X)
-		if absf(turn) > 0.15:
-			_yaw -= turn * delta * 2.2 * float(Game.setting("mouse_sensitivity"))
-		var look_y := Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)
-		if absf(look_y) > 0.15:
-			_pitch = clampf(_pitch - look_y * delta * 1.5, -1.2, -0.08)
+		# Dead zone comes from the InputMap (stick_deadzone setting); a squared
+		# response gives fine control near the centre and speed at the edge.
+		var look := Input.get_vector("camera_left", "camera_right", "camera_up", "camera_down")
+		look = look * look.length()
+		var speed_k: float = float(Game.setting("stick_camera_speed"))
+		var inv := -1.0 if Game.setting("invert_y") else 1.0
+		_yaw -= look.x * delta * 2.6 * speed_k
+		_pitch = clampf(_pitch - look.y * delta * 1.6 * speed_k * inv, -1.2, -0.08)
 		var iv := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 		dir = (Basis(Vector3.UP, _yaw) * Vector3(iv.x, 0, iv.y))
 		if dir.length() > 1.0:

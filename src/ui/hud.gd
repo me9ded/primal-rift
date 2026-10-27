@@ -98,10 +98,10 @@ func _ready() -> void:
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_hint)
 	_build_hints()
-	Input.joy_connection_changed.connect(_on_joy_changed)
+	Game.input_device_changed.connect(_on_device_changed)
 
 
-func _on_joy_changed(_device: int, _connected: bool) -> void:
+func _on_device_changed(_using_pad: bool) -> void:
 	_build_hints()
 	var t := _prompt_text
 	_prompt_text = ""
@@ -114,7 +114,7 @@ func _build_hints() -> void:
 	var rows: Array
 	if UI.pad_prompts():
 		rows = [[["LS", "", "Move"], ["RS", "", "Camera"], ["LB", "", "Sprint"], ["A", "", "Interact"]],
-			[["Y", "", "Team"], ["View", "", "Collection"], ["Menu", "", "Pause"]]]
+			[["Y", "", "Team"], ["View", "", "Collection"], ["RB", "", "Fossils"], ["D-pad ↑", "", "Journal"], ["Menu", "", "Pause"]]]
 	else:
 		rows = [[["", "WASD", "Move"], ["", "J L", "Camera"], ["", "Shift", "Sprint"], ["", "E", "Interact"]],
 			[["", "T", "Team"], ["", "C", "Collection"], ["", "F", "Fossils"], ["", "Q", "Journal"], ["", "Esc", "Pause"]]]

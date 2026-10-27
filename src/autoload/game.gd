@@ -29,12 +29,30 @@ const ACTIONS := {
 	"menu_team": [KEY_T], "menu_collection": [KEY_C], "menu_fossils": [KEY_F], "menu_quests": [KEY_Q],
 	"card_1": [KEY_1], "card_2": [KEY_2], "card_3": [KEY_3], "card_4": [KEY_4],
 	"card_5": [KEY_5], "card_6": [KEY_6], "card_7": [KEY_7], "card_8": [KEY_8],
-	"camera_left": [KEY_J], "camera_right": [KEY_L],
+	"camera_left": [KEY_J], "camera_right": [KEY_L], "camera_up": [KEY_I], "camera_down": [KEY_K],
+	"battle_run": [KEY_R], "camera_reset": [KEY_V],
 }
+## Xbox layout. B is ui_cancel (back / close) everywhere; X is the
+## contextual secondary action (Run in wild battles).
 const PAD_BUTTONS := {
-	"interact": [JOY_BUTTON_A], "pause": [JOY_BUTTON_START], "sprint": [JOY_BUTTON_LEFT_SHOULDER],
-	"menu_team": [JOY_BUTTON_Y], "menu_collection": [JOY_BUTTON_BACK],
+	"interact": [JOY_BUTTON_A], "pause": [JOY_BUTTON_START], "sprint": [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_LEFT_STICK],
+	"menu_team": [JOY_BUTTON_Y], "menu_collection": [JOY_BUTTON_BACK], "menu_fossils": [JOY_BUTTON_RIGHT_SHOULDER],
+	"menu_quests": [JOY_BUTTON_DPAD_UP], "battle_run": [JOY_BUTTON_X], "camera_reset": [JOY_BUTTON_RIGHT_STICK],
 }
+const PAD_AXES := {
+	"move_left": [JOY_AXIS_LEFT_X, -1.0], "move_right": [JOY_AXIS_LEFT_X, 1.0],
+	"move_forward": [JOY_AXIS_LEFT_Y, -1.0], "move_back": [JOY_AXIS_LEFT_Y, 1.0],
+	"camera_left": [JOY_AXIS_RIGHT_X, -1.0], "camera_right": [JOY_AXIS_RIGHT_X, 1.0],
+	"camera_up": [JOY_AXIS_RIGHT_Y, -1.0], "camera_down": [JOY_AXIS_RIGHT_Y, 1.0],
+}
+
+## Emitted when the player switches between keyboard/mouse and a controller
+## (by actually using it), so prompts can follow the active device.
+signal input_device_changed(using_pad: bool)
+signal pad_connection_changed(connected: bool)
+
+var using_pad := false
+var last_pad := 0
 
 
 func _ready() -> void:
@@ -44,6 +62,49 @@ func _ready() -> void:
 	_register_input()
 	settings.load_file()
 	apply_settings.call_deferred()
+	using_pad = Input.get_connected_joypads().size() > 0
+	if using_pad:
+		last_pad = Input.get_connected_joypads()[0]
+	Input.joy_connection_changed.connect(_on_joy_connection_changed)
+
+
+func _input(event: InputEvent) -> void:
+	var pad := false
+	var other := false
+	if event is InputEventJoypadButton and event.pressed:
+		pad = true
+	elif event is InputEventJoypadMotion and absf(event.axis_value) > 0.5:
+		pad = true
+	elif event is InputEventKey and event.pressed:
+		other = true
+	elif event is InputEventMouseButton and event.pressed:
+		other = true
+	elif event is InputEventMouseMotion and event.relative.length() > 6.0:
+		other = true
+	if pad:
+		last_pad = event.device
+	if (pad and not using_pad) or (other and using_pad):
+		using_pad = pad
+		input_device_changed.emit(using_pad)
+
+
+func _on_joy_connection_changed(device: int, connected: bool) -> void:
+	if connected:
+		last_pad = device
+		notify("Controller connected: " + Input.get_joy_name(device), "info")
+	else:
+		notify("Controller disconnected", "warn")
+		if using_pad and Input.get_connected_joypads().is_empty():
+			using_pad = false
+			input_device_changed.emit(false)
+	pad_connection_changed.emit(connected)
+
+
+## Controller rumble, scaled by the vibration setting. No-op without a pad.
+func rumble(weak: float, strong: float, duration: float) -> void:
+	if not bool(setting("vibration")) or not using_pad:
+		return
+	Input.start_joy_vibration(last_pad, clampf(weak, 0.0, 1.0), clampf(strong, 0.0, 1.0), duration)
 
 
 func _process(delta: float) -> void:
@@ -64,12 +125,17 @@ func _register_input() -> void:
 			var jb := InputEventJoypadButton.new()
 			jb.button_index = b
 			InputMap.action_add_event(action, jb)
-	var axes := {"move_left": [JOY_AXIS_LEFT_X, -1.0], "move_right": [JOY_AXIS_LEFT_X, 1.0],
-		"move_forward": [JOY_AXIS_LEFT_Y, -1.0], "move_back": [JOY_AXIS_LEFT_Y, 1.0]}
-	for action in axes:
+	# Godot's built-in UI actions have D-pad / stick navigation but no
+	# confirm or back buttons: A confirms and B goes back in every menu.
+	for pair in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B]]:
+		var ub := InputEventJoypadButton.new()
+		ub.button_index = pair[1]
+		if not InputMap.action_has_event(pair[0], ub):
+			InputMap.action_add_event(pair[0], ub)
+	for action in PAD_AXES:
 		var jm := InputEventJoypadMotion.new()
-		jm.axis = axes[action][0]
-		jm.axis_value = axes[action][1]
+		jm.axis = PAD_AXES[action][0]
+		jm.axis_value = PAD_AXES[action][1]
 		InputMap.action_add_event(action, jm)
 
 
@@ -103,7 +169,10 @@ func apply_settings() -> void:
 	var shadow_sizes := [0, 1024, 2048, 4096]
 	RenderingServer.directional_shadow_atlas_set_size(maxi(512, shadow_sizes[int(v.shadows)]), true)
 	DinoBuilder.outlines_enabled = bool(v.outlines)
-	Vfx.quality = 0.6 if int(v.shadows) <= 1 else 1.0
+	Vfx.quality = (0.6 if int(v.shadows) <= 1 else 1.0) * (0.5 if bool(v.reduced_effects) else 1.0)
+	Vfx.reduced = bool(v.reduced_effects)
+	for action in PAD_AXES:
+		InputMap.action_set_deadzone(action, float(v.stick_deadzone))
 	settings_changed.emit()
 
 

@@ -21,6 +21,7 @@ fi
 if [[ $unit_only -eq 0 ]]; then
   run "Battle scene smoke test" "$GODOT" --headless --path . -s res://tests/smoke_battle.gd
   run "Full game smoke test" "$GODOT" --headless --path . -s res://tests/smoke_game.gd
+  run "Controller smoke test" "$GODOT" --headless --path . -s res://tests/smoke_pad.gd
 fi
 echo
 if [[ $status -eq 0 ]]; then echo "ALL CHECKS PASSED"; else echo "SOME CHECKS FAILED"; fi

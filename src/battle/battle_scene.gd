@@ -333,6 +333,10 @@ func _auto_pick() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause") and not _ended and Game.main and not auto_play:
+		get_viewport().set_input_as_handled()
+		Game.main.open_screen("pause")
+		return
 	if _busy or model == null or model.state != BattleModel.State.PLAYER_SELECT:
 		return
 	for i in 8:
@@ -340,9 +344,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			ui.press_card(i)
 			get_viewport().set_input_as_handled()
 			return
-	var run_key: bool = event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_R
-	var run_pad: bool = event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_B
-	if (run_key or run_pad) and ui.run_button.visible:
+	if event.is_action_pressed("battle_run") and ui.run_button.visible:
 		get_viewport().set_input_as_handled()
 		_on_run()
 
@@ -544,12 +546,15 @@ func _play_attack(ev: Dictionary) -> void:
 		def.hit(strength)
 		Vfx.element_hit(self, def.center_position(), element, intensity)
 		_fov_punch(0.08 + strength * 0.05)
+		Game.rumble(0.25 + strength * 0.3, strength * 0.55 + (0.3 if ev.get("crit", false) else 0.0), 0.1 + strength * 0.08)
 		Audio.element_sfx(element, -5.0)
 		if ev.get("crit", false):
 			Audio.sfx("crit")
 		else:
 			Audio.sfx("hit_heavy" if strength > 0.9 else "hit_light")
 		shake(0.25 + strength * 0.35 + (0.3 if special else 0.0))
+		if strength > 0.8 or special or ev.get("crit", false):
+			await _hit_stop(0.05 + 0.025 * strength + (0.03 if special else 0.0))
 		var col := UI.TEXT
 		var rel: String = ev.get("relation", "neutral")
 		if rel == "strong":
@@ -611,8 +616,20 @@ func _floor_glow(element: String) -> void:
 	tw.tween_method(func(e: float): _floor.set_shader_parameter("rune_energy", e), 4.0 if lit else 1.6, 2.4 if lit else 1.6, 0.4)
 
 
+## Freeze-frame on heavy contact so the hit reads. Real-time timer, so the
+## near-zero time scale doesn't stretch it.
+func _hit_stop(seconds: float) -> void:
+	if Game.setting("reduced_effects") or _speed() > 1.5:
+		return
+	Engine.time_scale = 0.05
+	await get_tree().create_timer(seconds, true, false, true).timeout
+	Engine.time_scale = 1.0
+
+
 ## Quick zoom kick on impact.
 func _fov_punch(amount: float) -> void:
+	if Game.setting("reduced_effects"):
+		return
 	var tw := create_tween()
 	tw.tween_property(camera, "fov", 50.0 * (1.0 - amount), 0.05).set_ease(Tween.EASE_OUT)
 	tw.tween_property(camera, "fov", 50.0, 0.18).set_trans(Tween.TRANS_SINE)
@@ -752,6 +769,7 @@ func _finish(outcome: Dictionary) -> void:
 	if _ended:
 		return
 	_ended = true
+	Engine.time_scale = 1.0
 	if model.state != BattleModel.State.EXIT:
 		model.exit()
 	finished.emit(outcome)

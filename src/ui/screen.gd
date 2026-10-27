@@ -32,7 +32,9 @@ func _ready() -> void:
 	head.add_child(UI.label(title, 30, UI.AMBER, true))
 	head.add_child(UI.spacer())
 	if closable:
-		var x := UI.button("Close (Esc)", close)
+		var x := UI.button(_close_text(), close)
+		x.focus_mode = Control.FOCUS_CLICK
+		UI.follow_device(x, func(): x.text = _close_text())
 		head.add_child(x)
 	body = UI.vbox(10)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -40,6 +42,73 @@ func _ready() -> void:
 	_opened_ms = Time.get_ticks_msec()
 	_build(body)
 	UI.fade_in(self, 0.15)
+	_focus_first.call_deferred()
+
+
+func _close_text() -> String:
+	return "Close (B)" if UI.pad_prompts() else "Close (Esc)"
+
+
+## Gives the first focusable control focus so the D-pad / stick works
+## immediately (subclasses that grab focus themselves keep theirs).
+func _focus_first() -> void:
+	if not is_inside_tree():
+		return
+	var owner_ctl := get_viewport().gui_get_focus_owner()
+	if owner_ctl and is_ancestor_of(owner_ctl):
+		return
+	var c := first_focusable(body)
+	if c == null:
+		# Read-only screens: focus the list itself so the D-pad scrolls it.
+		c = _first_scroll(body)
+		if c:
+			c.focus_mode = Control.FOCUS_ALL
+	if c:
+		c.grab_focus()
+
+
+func _first_scroll(root: Node) -> ScrollContainer:
+	for ch in root.get_children():
+		if ch is ScrollContainer and (ch as Control).is_visible_in_tree():
+			return ch
+		var inner := _first_scroll(ch)
+		if inner:
+			return inner
+	return null
+
+
+## Right stick scrolls the list under focus (or the first list) on every
+## screen; the D-pad scrolls a focused list.
+func _process(delta: float) -> void:
+	var y := Input.get_axis("camera_up", "camera_down")
+	if absf(y) < 0.01:
+		return
+	var sc := _active_scroll()
+	if sc:
+		sc.scroll_vertical += int(y * 900.0 * delta)
+
+
+func _active_scroll() -> ScrollContainer:
+	var f := get_viewport().gui_get_focus_owner()
+	var n: Node = f
+	while n != null and n != self:
+		if n is ScrollContainer:
+			return n
+		n = n.get_parent()
+	return _first_scroll(body)
+
+
+static func first_focusable(root: Node) -> Control:
+	for ch in root.get_children():
+		if ch is Control and (ch as Control).is_visible_in_tree():
+			var ctl := ch as Control
+			if ctl.focus_mode == Control.FOCUS_ALL and not (ctl is ScrollContainer):
+				if not (ctl is BaseButton and (ctl as BaseButton).disabled):
+					return ctl
+			var inner := first_focusable(ch)
+			if inner:
+				return inner
+	return null
 
 
 func _build(_body: VBoxContainer) -> void:
@@ -52,6 +121,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
 		close()
+		return
+	var f := get_viewport().gui_get_focus_owner()
+	if f is ScrollContainer and (event.is_action_pressed("ui_down", true) or event.is_action_pressed("ui_up", true)):
+		get_viewport().set_input_as_handled()
+		(f as ScrollContainer).scroll_vertical += 70 if event.is_action_pressed("ui_down", true) else -70
 
 
 func close() -> void:
@@ -63,6 +137,7 @@ func close() -> void:
 ## Scrollable column helper.
 func scroll_column(min_size: Vector2 = Vector2.ZERO) -> VBoxContainer:
 	var s := ScrollContainer.new()
+	s.follow_focus = true
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL

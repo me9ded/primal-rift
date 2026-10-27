@@ -563,7 +563,7 @@ func _refresh_prompts(wild: bool) -> void:
 		prompt_row.add_child(UI.prompt("D-pad", "", "Select", 24))
 		prompt_row.add_child(UI.prompt("A", "", "Play", 24))
 		if wild:
-			prompt_row.add_child(UI.prompt("B", "", "Run", 24))
+			prompt_row.add_child(UI.prompt("X", "", "Run", 24))
 	else:
 		prompt_row.add_child(UI.prompt("", "1-%d" % _cards.size(), "Play", 24))
 		if wild:

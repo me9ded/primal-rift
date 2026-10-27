@@ -18,13 +18,17 @@ const DEFAULTS := {
 	"invert_y": false,
 	"battle_speed": 1.0,
 	"camera_shake": true,
-	"button_prompts": 0,  # 0 auto (controller when one is connected), 1 Xbox, 2 keyboard
+	"button_prompts": 0,  # 0 auto (follows the device last used), 1 Xbox, 2 keyboard
+	"stick_deadzone": 0.2,
+	"stick_camera_speed": 1.0,
+	"vibration": true,
+	"reduced_effects": false,  # fewer particles, no screen flashes, no FOV punches or hit-stop
 }
 
 const RANGES := {
 	"master_volume": [0.0, 1.0], "music_volume": [0.0, 1.0], "sfx_volume": [0.0, 1.0],
 	"shadows": [0, 3], "render_scale": [0.5, 1.0], "mouse_sensitivity": [0.2, 3.0], "battle_speed": [0.75, 2.0],
-	"button_prompts": [0, 2],
+	"button_prompts": [0, 2], "stick_deadzone": [0.05, 0.5], "stick_camera_speed": [0.3, 2.5],
 }
 
 var values: Dictionary = DEFAULTS.duplicate()

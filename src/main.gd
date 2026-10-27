@@ -65,6 +65,7 @@ func _ready() -> void:
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast_layer.add_child(fade)
 	Game.toast.connect(_on_toast)
+	Game.pad_connection_changed.connect(_on_pad_connection)
 	var tour := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--tour="):
@@ -351,7 +352,9 @@ func open_screen(screen_name: String) -> void:
 	if screen != null and is_instance_valid(screen):
 		return
 	var s: Control
-	if screen_name == "revival":
+	if screen_name == "pause":
+		s = SCREENS.pause.new(battle != null)
+	elif screen_name == "revival":
 		s = SCREENS.fossils.new(true)
 		s.revive_requested.connect(_on_revive)
 	elif SCREENS.has(screen_name):
@@ -378,12 +381,25 @@ func open_screen(screen_name: String) -> void:
 			menu.grab_focus.call_deferred())
 
 
+## Losing the controller mid-play pauses the game so nothing happens
+## while the player reconnects it.
+func _on_pad_connection(connected: bool) -> void:
+	if connected or not in_game or _transitioning or get_tree().paused:
+		return
+	if screen != null and is_instance_valid(screen):
+		return
+	open_screen("pause")
+
+
 func _on_pause_choice(action: String) -> void:
 	match action:
 		"save":
 			Game.save_game()
 		"title":
-			var c := ConfirmDialog.new("QUIT TO TITLE", "Return to the title screen? Your progress will be saved first.", "Save & quit", "Cancel")
+			var msg := "Return to the title screen? Your progress will be saved first."
+			if battle:
+				msg = "Leave this battle and return to the title screen? Progress is saved as it was before the battle."
+			var c := ConfirmDialog.new("QUIT TO TITLE", msg, "Save & quit", "Cancel")
 			c.answered.connect(func(yes: bool):
 				if yes:
 					Game.save_game(true)

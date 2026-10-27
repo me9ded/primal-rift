@@ -152,7 +152,7 @@ static func pad_prompts() -> bool:
 		return true
 	if mode == 2:
 		return false
-	return Input.get_connected_joypads().size() > 0
+	return game.using_pad if game else Input.get_connected_joypads().size() > 0
 
 
 ## A round Xbox face button (A, B, X, Y) or a pill (LB, RB, D-pad, Menu).
@@ -188,10 +188,18 @@ static func key_glyph(key: String, size: int = 30) -> PanelContainer:
 
 
 ## "[glyph] text" prompt that follows the prompt setting.
+## The glyph swaps itself when the player switches device.
 static func prompt(pad_button: String, key: String, text: String, size: int = 28) -> HBoxContainer:
 	var h := hbox(6)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(pad_glyph(pad_button, size) if pad_prompts() else key_glyph(key, size))
+	if pad_button != "" and key != "":
+		follow_device(h, func():
+			var old := h.get_child(0)
+			var g := pad_glyph(pad_button, size) if pad_prompts() else key_glyph(key, size)
+			h.add_child(g)
+			h.move_child(g, 0)
+			old.queue_free())
 	var l := bold(text, int(size * 0.62), TEXT)
 	l.add_theme_constant_override("outline_size", 6)
 	l.add_theme_color_override("font_outline_color", INK)
@@ -371,3 +379,20 @@ static func fade_in(c: CanvasItem, duration: float = 0.25) -> void:
 	c.modulate.a = 0.0
 	var tw := c.create_tween()
 	tw.tween_property(c, "modulate:a", 1.0, duration)
+
+
+## Calls `refresh` whenever the active input device changes, for as long as
+## `node` is in the tree.
+static func follow_device(node: Node, refresh: Callable) -> void:
+	var game = Engine.get_main_loop().root.get_node_or_null("Game")
+	if game == null:
+		return
+	var cb := func(_pad: bool): refresh.call()
+	node.tree_entered.connect(func():
+		if not game.input_device_changed.is_connected(cb):
+			game.input_device_changed.connect(cb))
+	node.tree_exiting.connect(func():
+		if game.input_device_changed.is_connected(cb):
+			game.input_device_changed.disconnect(cb))
+	if node.is_inside_tree():
+		game.input_device_changed.connect(cb)

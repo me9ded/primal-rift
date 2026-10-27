@@ -10,6 +10,7 @@ const FX := preload("res://assets/shaders/vfx.gdshader")
 const PUFF := preload("res://assets/shaders/vfx_puff.gdshader")
 
 static var quality := 1.0  # scales particle counts (graphics setting)
+static var reduced := false  # reduced-effects setting: dimmer flashes
 static var _mats: Dictionary = {}
 static var _meshes: Dictionary = {}
 
@@ -394,7 +395,7 @@ static func dust(parent: Node, pos: Vector3, amount: float = 1.0) -> void:
 static func _flash_light(parent: Node, pos: Vector3, col: Color, energy: float, duration: float) -> void:
 	var l := OmniLight3D.new()
 	l.light_color = col
-	l.light_energy = energy
+	l.light_energy = energy * (0.35 if reduced else 1.0)
 	l.omni_range = 5.5
 	l.shadow_enabled = false
 	parent.add_child(l)
