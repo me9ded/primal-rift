@@ -106,7 +106,8 @@ func setup(skel: Skeleton3D, aabb: AABB) -> void:
 	for side in ["_L", "_R"]:
 		var a := skel.find_bone("arm" + side)
 		if a >= 0:
-			_arms.append({"arm": a, "forearm": skel.find_bone("forearm" + side), "side": -1 if side == "_R" else 1})
+			_arms.append({"arm": a, "forearm": skel.find_bone("forearm" + side),
+				"hand": skel.find_bone("hand" + side), "side": -1 if side == "_R" else 1})
 	if _jaw >= 0:
 		var jaw_pos: Vector3 = skel.get_bone_global_rest(_jaw).origin
 		_mouth_offset = Vector3(0, -0.02, aabb.position.z - jaw_pos.z + 0.08)
@@ -123,12 +124,16 @@ func _process(delta: float) -> void:
 	var breathe := sin(_t * 2.1 * _breath_rate)
 	var phase := _t * 7.5 * walk_rate * _gait_rate
 	var step := absf(sin(phase)) * 0.045 * w * _stride
+	var idle := 1.0 - clampf(w, 0.0, 1.0)
+	var weight_shift := sin(_t * 0.72) * 0.025 * idle
 	var hover := (sin(_t * 2.0) * 0.1 + 0.05) if flyer else 0.0
 	if _hips >= 0:
-		_pose(_hips, Vector3(lean * 0.18 + sin(phase * 2.0) * 0.02 * w * _body_sway, sin(phase) * 0.05 * w, sin(phase) * 0.03 * w * _body_sway),
-			Vector3(0, breathe * 0.012 - crouch * 0.16 + step + hover, 0))
+		_pose(_hips, Vector3(lean * 0.18 + sin(phase * 2.0) * 0.02 * w * _body_sway,
+			sin(phase) * 0.05 * w, sin(phase) * 0.03 * w * _body_sway + weight_shift),
+			Vector3(weight_shift * 0.18, breathe * 0.012 - crouch * 0.16 + step + hover, 0))
 	if _spine >= 0:
-		_pose(_spine, Vector3(breathe * 0.012 + lean * 0.22 - crouch * 0.05, -sin(phase) * 0.04 * w, 0))
+		_pose(_spine, Vector3(breathe * 0.012 + lean * 0.22 - crouch * 0.05,
+			-sin(phase) * 0.04 * w, -weight_shift * 0.42))
 	for i in _neck.size():
 		_pose(_neck[i], Vector3(breathe * 0.018 + head_pitch * 0.22 - lean * 0.18 - crouch * 0.12, sin(_t * 0.5) * 0.04 * (1.0 - w) + head_yaw * 0.3, 0))
 	if _head >= 0:
@@ -143,6 +148,8 @@ func _process(delta: float) -> void:
 		var off := 0.0 if leg.side < 0 else PI
 		if leg.front:
 			off += PI
+		var gait_turn := fposmod(phase + off, TAU) / TAU
+		var toe_push := smoothstep(0.42, 0.62, gait_turn) * (1.0 - smoothstep(0.72, 0.86, gait_turn)) * w
 		var swing := sin(phase + off) * 0.42 * w * _stride
 		var lift := maxf(0.0, sin(phase + off + PI * 0.5)) * 0.65 * w * _stride
 		var c := crouch * (0.6 if not leg.front else 0.35)
@@ -151,10 +158,14 @@ func _process(delta: float) -> void:
 			_pose(leg.shin, Vector3(-lift - c * 1.7, 0, 0))
 		if leg.foot >= 0:
 			_pose(leg.foot, Vector3(lift * 0.6 + c * 1.1, 0, 0))
+		if leg.toes >= 0:
+			_pose(leg.toes, Vector3(toe_push * 0.34, 0, 0))
 	for a in _arms:
 		_pose(a.arm, Vector3(sin(_t * 1.9) * 0.06 + sin(phase) * 0.25 * w * a.side - lean * 0.3, 0, 0))
 		if a.forearm >= 0:
 			_pose(a.forearm, Vector3(-lean * 0.4 - crouch * 0.2, 0, 0))
+		if a.hand >= 0:
+			_pose(a.hand, Vector3(0.08 + 0.12 * w, 0, 0))
 	for wg in _wings:
 		var side := 1.0 if skeleton.get_bone_name(wg).ends_with("_L") else -1.0
 		var flap := sin(_t * (4.5 + 3.0 * w)) * 0.55 + 0.1
@@ -227,19 +238,30 @@ func attack(style: String, reach: float) -> float:
 	var tw := _new_tween()
 	match style:
 		"bite":
-			# wind-up: rear back, squint, open wide; snap forward stretched
+			# Gather weight through the hips and neck, then drive the skull forward.
+			# The tail counter-swings so the lunge reads as a whole-body action.
 			tw.tween_property(self, "lean", -0.6, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 			tw.parallel().tween_property(self, "jaw_open", 1.0, 0.12)
 			tw.parallel().tween_property(self, "squint", 1.0, 0.1)
+			tw.parallel().tween_property(self, "crouch", 0.22, 0.12)
+			tw.parallel().tween_property(self, "head_pitch", 0.28, 0.12)
+			tw.parallel().tween_property(self, "tail_lash", -0.35, 0.12)
 			tw.parallel().tween_property(motion, "scale", _squash(0.9), 0.12)
 			tw.tween_property(motion, "position:z", -d, 0.11).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 			tw.parallel().tween_property(self, "lean", 0.7, 0.11)
+			tw.parallel().tween_property(self, "head_pitch", -0.2, 0.11)
+			tw.parallel().tween_property(self, "crouch", 0.04, 0.11)
+			tw.parallel().tween_property(self, "tail_lash", 0.5, 0.11)
 			tw.parallel().tween_property(motion, "scale", _stretch(1.14), 0.11)
 			tw.tween_property(self, "jaw_open", 0.0, 0.05)
+			tw.parallel().tween_property(self, "tail_lash", 0.18, 0.05)
 			tw.parallel().tween_property(motion, "scale", _squash(0.92), 0.05)
 			tw.tween_interval(0.1)
 			tw.tween_property(motion, "position:z", 0.0, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			tw.parallel().tween_property(self, "lean", 0.0, 0.32)
+			tw.parallel().tween_property(self, "head_pitch", 0.0, 0.28)
+			tw.parallel().tween_property(self, "crouch", 0.0, 0.25)
+			tw.parallel().tween_property(self, "tail_lash", 0.0, 0.3)
 			tw.parallel().tween_property(self, "squint", 0.0, 0.3)
 			tw.parallel().tween_property(motion, "scale", Vector3.ONE, 0.25)
 			return 0.28

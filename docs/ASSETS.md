@@ -38,6 +38,8 @@ python3 tools/forge/forge.py emberfang tidecrest   # individual species
 python3 tools/make_audio.py
 ```
 
+The current dinosaur source, skeleton contract, review renders and Emberfang benchmark feature controls are documented in [CREATURE_PIPELINE.md](CREATURE_PIPELINE.md).
+
 The generated GLBs are checked in (about 93 MB), so the game runs without Python. `tests/test_data.gd` fails if any species, the player or an NPC has no forged model.
 
 ## Licensed asset search
