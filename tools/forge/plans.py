@@ -172,19 +172,26 @@ def theropod(c, F):
     # head: sculpted at unit size, then scaled about the neck joint so a
     # bigger anime head stays attached
     hs = F.get("head_scale", 1.18)
+    head_width = float(F.get("head_width", 1.0))
+    head_length = float(F.get("head_length", 1.0))
+    jaw_depth = float(F.get("jaw_depth", 1.0))
     piv = npts[2]
-    H = lambda *a: piv + (V(*a) - piv) * hs
+    head_axes = V(head_width, 1.0, head_length) * hs
+    H = lambda *a: piv + (V(*a) - piv) * head_axes
+    HR = lambda x, y, z: V(x * head_width, y, z) * hs
     c.bone("head", "neck1", piv)
-    c.add(Ellipsoid(H(0, 1.84, -1.03), V(0.215, 0.205, 0.25) * hs, "head", k=0.08 * hs, sigma=0.03), "head")
+    c.add(Ellipsoid(H(0, 1.84, -1.03), HR(0.215, 0.205, 0.25), "head", k=0.08 * hs, sigma=0.03), "head")
     for side in (1, -1):
-        c.add(Ellipsoid(H(0.15 * side, 1.76, -1.0), V(0.1, 0.1, 0.13) * hs, "head", k=0.07 * hs, sigma=0.03), "head")
+        c.add(Ellipsoid(H(0.15 * side, 1.76, -1.0), HR(0.1, 0.1, 0.13), "head", k=0.07 * hs, sigma=0.03), "head")
     snout_tip = float(H(0, 0, -1.62)[2])
     jaws(c, hinge=H(0, 1.72, -1.04), tip_z=snout_tip, cut_y0=float(H(0, 1.728, 0)[1]), cut_y1=float(H(0, 1.688, 0)[1]),
-         half_width=0.32 * hs,
-         upper=[(H(0, 1.84, -1.1), H(0, 1.76, -1.51), 0.175 * hs, 0.118 * hs, None)],
-         lower=[(H(0, 1.68, -1.0), H(0, 1.655, -1.49), 0.13 * hs, 0.088 * hs, None)])
+         half_width=0.32 * hs * head_width,
+         upper=[(H(0, 1.84, -1.1), H(0, 1.76, -1.51), 0.175 * hs * head_width, 0.118 * hs * head_width, None)],
+         lower=[(H(0, 1.68, -1.0), H(0, 1.655, -1.49), 0.13 * hs * head_width * jaw_depth, 0.088 * hs * head_width * jaw_depth, None)])
+    if F.get("glow_gland", False):
+        c.add(Ellipsoid(H(0, 1.55, -1.2), HR(0.07, 0.04, 0.08), "jaw", k=0.025, mat="glow", sigma=0.018), "head")
     for side in (1, -1):
-        c.add(Ellipsoid(H(0.055 * side, 1.86, -1.49), V(0.045, 0.035, 0.05) * hs, "head", k=0.04), "head")
+        c.add(Ellipsoid(H(0.055 * side, 1.86, -1.49), HR(0.045, 0.035, 0.05), "head", k=0.04), "head")
     eyes(c, H(0.162, 1.888, -1.125), 0.086 * hs, V(0.6, 0.14, -0.79),
          brow=(H(0.14, 1.99, -1.0), H(0.125, 1.95, -1.22), 0.05 * hs, 0.032 * hs))
     if F.get("teeth", True):

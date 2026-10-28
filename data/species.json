@@ -42,12 +42,18 @@
           "accent": "#5c1717",
           "horn": "#ffd34d",
           "eye": "#ffb31a",
-          "spike_tip": "#ffd34d"
+          "spike_tip": "#ffd34d",
+          "glow": "#ff8a2a"
         },
         "features": {
           "horns": 2,
           "back_spikes": 6,
-          "teeth": true
+          "teeth": true,
+          "head_width": 1.14,
+          "head_length": 1.06,
+          "jaw_depth": 1.16,
+          "glow": true,
+          "glow_gland": true
         },
         "pattern": {
           "type": "stripes",

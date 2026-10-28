@@ -134,3 +134,9 @@ The cost scales with pixels: a full-screen window on a 2560×1664 display render
 ## Known noise in test output
 
 Headless `-s` runs print `ObjectDB instances were leaked at exit` and `resources still in use at exit` when the script quits while the battle scene or world is still alive. These happen during engine shutdown after the test result is printed, and don't affect the result. The same warning can appear when the game is quit mid-battle.
+
+## Creature benchmark check (2026-10-28)
+
+Emberfang was regenerated through the SDF forge and reviewed through Godot's glTF importer. `scripts/test.sh` passed: 80 project files validated, 104 unit tests / 6,871 assertions, battle smoke (3 battles), full-game smoke (48 checks), and controller smoke. `tools/model_view.gd` rendered all eight review views, including head, bite, roar, walk and hit; the articulation and jaw close-up were inspected.
+
+The 24-shot windowed tour ran on macOS, Apple M2, Godot 4.7.2, Metal Forward Mobile at 1280×720. Regions held 60 FPS after settling; Collection read 44 FPS in the first run. The 30 Hz preview refresh variant measured 45 FPS and then 44 FPS in follow-up tours, so no overall FPS gain is established. Peak reported static/video memory was 305/332 MB. The tour emits renderer RID/resource leak warnings at shutdown, as documented above. This is Mac/editor-renderer evidence only; no iPhone 16 Pro Max build or device test was performed. Captures were inspected from `/private/tmp/primal-rift-visual-after` and `/private/tmp/primal-rift-creature-after` and are not checked into the repository.

@@ -10,6 +10,8 @@ var camera: Camera3D
 var rig: Node3D
 var spin := true
 var silhouette := false
+var _render_accum := 0.0
+const PREVIEW_RENDER_INTERVAL := 1.0 / 30.0
 
 
 func _init(size_px: Vector2i = Vector2i(360, 260)) -> void:
@@ -20,7 +22,9 @@ func _init(size_px: Vector2i = Vector2i(360, 260)) -> void:
 	viewport.own_world_3d = true
 	viewport.transparent_bg = true
 	viewport.msaa_3d = Viewport.MSAA_2X
-	viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	# The live turntable is a small secondary view, so render it at 30 Hz while
+	# the surrounding menu remains at the game's full frame rate.
+	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(viewport)
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
@@ -55,6 +59,7 @@ func show_species(species_id: String, hidden: bool = false) -> void:
 		return
 	rig = DinoBuilder.build(species_id)
 	pivot.add_child(rig)
+	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	silhouette = hidden
 	if hidden:
 		for m in rig.materials:
@@ -75,8 +80,14 @@ func show_species(species_id: String, hidden: bool = false) -> void:
 func play_roar() -> void:
 	if rig and not silhouette:
 		rig.roar()
+		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func _process(delta: float) -> void:
 	if spin and pivot and is_visible_in_tree():
 		pivot.rotation.y += delta * 0.5
+	if is_visible_in_tree():
+		_render_accum += delta
+		if _render_accum >= PREVIEW_RENDER_INTERVAL:
+			_render_accum = fmod(_render_accum, PREVIEW_RENDER_INTERVAL)
+			viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
