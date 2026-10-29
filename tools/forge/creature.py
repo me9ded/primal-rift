@@ -27,6 +27,62 @@ def mix(a, b, t):
     return a * (1 - t) + b * t
 
 
+JAW_SCULPT = 0.3  # radians the jaw is held open while the head is meshed
+
+
+class JawWarp:
+    """Maps space with the jaw turned open by `angle` back to the closed pose.
+
+    The mouth is a slit about one voxel high, so meshing the closed head joins
+    the lips with thin triangles that stretch into sheets when the jaw opens.
+    Meshed through this warp, the lips are far enough apart to be separate
+    surfaces; the vertices are then mapped back, so the stored model is the
+    same closed shape. Above the mouth line nothing moves, below it (in front
+    of the hinge) points turn with the jaw, and the wedge between the two maps
+    onto the mouth line inside the slit, so it stays empty.
+    """
+
+    def __init__(self, mouth, pivot, angle, head_prims):
+        self.piv = np.asarray(pivot, float)
+        self.n = mouth["n"]
+        self.along = mouth["along"]
+        self.delta = float((mouth["p"] - self.piv) @ self.n)  # mouth line height at the pivot
+        self.hinge = mouth["hinge"]
+        self.fwd = mouth["fwd"]
+        self.angle = angle
+        # Everything below the mouth line out to the snout tip turns fully
+        # (an upper snout that hangs below the line is part of the lower lip);
+        # the turn fades out beyond the head.
+        reach = 0.0
+        for pr in head_prims:
+            lo, hi = pr.bounds()
+            corners = np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]) - self.piv
+            u = corners @ self.along
+            if (u > 0).any():
+                reach = max(reach, float(np.hypot(u, corners @ self.n)[u > 0].max()))
+        self.full = reach + 0.02
+        self.fade = reach * 1.5 + 0.05
+
+    def bounds(self):
+        return self.piv - self.fade, self.piv + self.fade
+
+    def __call__(self, p):
+        """Returns the closed-pose points and how far (0..1) each turns with the jaw."""
+        rel = p - self.piv
+        u, w = rel @ self.along, rel @ self.n
+        r = np.hypot(u, w)
+        line = np.arcsin(np.clip(self.delta / np.maximum(r, 1e-6), -1, 1))
+        t = np.clip((line - np.arctan2(w, u)) / self.angle, 0, 1)
+        front = smoothstep(-0.03, 0.05, (p - self.hinge) @ self.fwd)
+        a = t * front * smoothstep(self.fade, self.full, r)
+        phi = self.angle * a
+        c, s = np.cos(phi), np.sin(phi)
+        q = p.copy()
+        q[:, 1] = self.piv[1] + rel[:, 1] * c - rel[:, 2] * s
+        q[:, 2] = self.piv[2] + rel[:, 1] * s + rel[:, 2] * c
+        return q, a
+
+
 class Creature:
     def __init__(self, palette, h=0.022):
         self.h = h
@@ -185,9 +241,20 @@ class Creature:
         return s_out, dors, side, best_d
 
     def bake(self, path):
+        if self.mouth:
+            # Carve the mouth last, so chin and beak shapes added after it
+            # cannot fill the slit back in and fuse the jaws.
+            self.prims = [p for p in self.prims if p is not self.mouth["slit"]] + [self.mouth["slit"]]
         unions = [p for p in self.prims if p.kind != "cut"]
         cuts = [p for p in self.prims if p.kind == "cut"]
-        verts, normals, tris = mesher.build_mesh(self.prims, self.h)
+        warp = None
+        if self.mouth:
+            head_prims = [p for p in unions if p.bone in (self.mouth["head"], self.mouth["jaw"])]
+            warp = JawWarp(self.mouth, self.pos(self.mouth["jaw"]), JAW_SCULPT, head_prims)
+        if warp is None:
+            verts, normals, tris = mesher.build_mesh(self.prims, self.h)
+        else:
+            verts, normals, tris, warped = mesher.build_mesh(self.prims, self.h, warp=warp)
         M = len(verts)
         P = len(unions)
         D = np.empty((M, P))
@@ -229,13 +296,17 @@ class Creature:
         if self.mouth:
             m = self.mouth
             hb, jb = self.bone_index[m["head"]], self.bone_index[m["jaw"]]
-            hj = W[:, hb] + W[:, jb]
-            rel = verts - m["p"]
-            below = smoothstep(-0.006, 0.006, -(rel @ m["n"]))
-            front = smoothstep(-0.03, 0.05, (verts - m["hinge"]) @ m["fwd"])
-            jw = below * front
-            W[:, jb] = hj * jw
-            W[:, hb] = hj * (1 - jw)
+            # The jaw takes its share of every trunk bone, so neck or spine
+            # weight on a long lower jaw's underside cannot hold it back.
+            # Limbs, eyes and other parts keep theirs.
+            chain = [i for i, b in enumerate(self.bones)
+                     if b[0] in ("root", "hips", "spine", m["head"], m["jaw"]) or b[0].startswith(("neck", "tail"))]
+            W[:, hb] += W[:, jb]
+            W[:, jb] = 0
+            jw = warp(warped)[1]  # opening the jaw by JAW_SCULPT restores the meshed shape
+            tot = W[:, chain].sum(1)
+            W[:, chain] *= (1 - jw)[:, None]
+            W[:, jb] = tot * jw
         joints, weights = _top4(W)
         parts = {"skin": {"v": [verts], "n": [normals], "c": [_rgba(col, emit)], "j": [joints], "w": [weights], "t": [tris], "uv": None}}
         for r in self.rigid:

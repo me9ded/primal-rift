@@ -3,13 +3,18 @@
 The field is negative inside. Vertices are placed at the mean of the edge
 crossings in each surface cell, then projected onto the exact surface with
 a few Newton steps on the analytic field, which keeps the result smooth.
+
+An optional warp meshes the field in a deformed space: the field at p is the
+original field at warp(p). Creatures use it to mesh the head with the jaw
+held open, so the lips come out as separate surfaces, and then map the
+vertices back to the closed shape (see Creature._jaw_warp).
 """
 import numpy as np
 
 from sdf import smin, smax
 
 
-def sample(prims, lo, hi, h):
+def sample(prims, lo, hi, h, warp=None):
     nx, ny, nz = (np.ceil((hi - lo) / h).astype(int) + 1)
     xs = lo[0] + np.arange(nx) * h
     ys = lo[1] + np.arange(ny) * h
@@ -30,10 +35,24 @@ def sample(prims, lo, hi, h):
             field[i0[0]:i1[0], i0[1]:i1[1], i0[2]:i1[2]] = smax(sub, -d, pr.k)
         else:
             field[i0[0]:i1[0], i0[1]:i1[1], i0[2]:i1[2]] = smin(sub, d, pr.k)
+    if warp is not None:
+        wlo, whi = warp.bounds()
+        i0 = np.clip(np.floor((wlo - lo) / h).astype(int), 0, [nx, ny, nz])
+        i1 = np.clip(np.ceil((whi - lo) / h).astype(int) + 1, 0, [nx, ny, nz])
+        if np.all(i1 > i0):
+            gx, gy, gz = np.meshgrid(xs[i0[0]:i1[0]], ys[i0[1]:i1[1]], zs[i0[2]:i1[2]], indexing="ij")
+            pts = np.stack([gx.ravel(), gy.ravel(), gz.ravel()], axis=1)
+            q, a = warp(pts)
+            sel = a > 0
+            sub = field[i0[0]:i1[0], i0[1]:i1[1], i0[2]:i1[2]].ravel()
+            sub[sel] = eval_points(prims, q[sel])
+            field[i0[0]:i1[0], i0[1]:i1[1], i0[2]:i1[2]] = sub.reshape(gx.shape)
     return field
 
 
-def eval_points(prims, p):
+def eval_points(prims, p, warp=None):
+    if warp is not None:
+        p = warp(p)[0]
     d = np.full(len(p), 1.0)
     for pr in prims:
         lo, hi = pr.bounds()
@@ -49,12 +68,12 @@ def eval_points(prims, p):
     return d
 
 
-def gradient(prims, p, e=1e-3):
+def gradient(prims, p, e=1e-3, warp=None):
     g = np.zeros_like(p)
     for ax in range(3):
         o = np.zeros(3)
         o[ax] = e
-        g[:, ax] = eval_points(prims, p + o) - eval_points(prims, p - o)
+        g[:, ax] = eval_points(prims, p + o, warp) - eval_points(prims, p - o, warp)
     n = np.linalg.norm(g, axis=1, keepdims=True)
     return g / np.maximum(n, 1e-9)
 
@@ -135,25 +154,32 @@ def triangulate(verts, quads):
     return np.concatenate([t1, t2])
 
 
-def project(prims, verts, steps=3):
+def project(prims, verts, steps=3, warp=None):
     v = verts.copy()
     for _ in range(steps):
-        d = eval_points(prims, v)
-        n = gradient(prims, v)
+        d = eval_points(prims, v, warp)
+        n = gradient(prims, v, warp=warp)
         v = v - n * d[:, None]
     return v
 
 
-def build_mesh(prims, h, pad=0.05):
+def build_mesh(prims, h, pad=0.05, warp=None):
+    """Returns verts, normals, tris. With a warp, the verts and normals are
+    mapped back through it and the warped verts are returned fourth."""
     los, his = zip(*[p.bounds() for p in prims if p.kind != "cut"])
     lo = np.min(los, axis=0) - pad
     hi = np.max(his, axis=0) + pad
-    field = sample(prims, lo, hi, h)
+    field = sample(prims, lo, hi, h, warp)
     verts, quads = surface_nets(field, lo, h)
     tris = triangulate(verts, quads)
-    verts = project(prims, verts)
+    verts = project(prims, verts, warp=warp)
+    if warp is None:
+        normals = gradient(prims, verts)
+        return verts, normals, orient(verts, normals, tris)
+    warped = verts
+    verts = warp(warped)[0]
     normals = gradient(prims, verts)
-    return verts, normals, orient(verts, normals, tris)
+    return verts, normals, orient(verts, normals, tris), warped
 
 
 def orient(verts, normals, tris):

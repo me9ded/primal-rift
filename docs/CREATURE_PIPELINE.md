@@ -16,6 +16,10 @@ data/species.json
 
 Coordinates are metres, +Y is up, and creatures face -Z. Bones use the stable names consumed by `DinoRig`: `hips`, `spine`, `neck*`, `head`, `jaw`, `tail*`, limb names (`thigh`, `shin`, `foot`, `toes`, `arm`, `forearm`, `hand`) and `eye_L/R`. The importer creates the skeleton and skin from the GLB; visual animation layers poses over identity rest rotations. Changing those names or bone ancestry requires coordinated rig work.
 
+### Mouths
+
+`jaws()` in `plans.py` carves the mouth as a slit about one voxel high, carved after every other shape so chin and beak shapes cannot fill it back in. A slit that thin would be meshed with triangles joining the upper and lower lip, which stretch into sheets across the mouth when the jaw opens. So `Creature.bake` meshes the head through `JawWarp`: the field is sampled as if the jaw were turned 0.3 rad open (`JAW_SCULPT`), which puts the lips far enough apart to be separate surfaces, and every vertex is then mapped back to the closed pose. The stored model is the same closed shape. The same warp gives each vertex its jaw weight, so opening the jaw by the sculpt angle reproduces the meshed shape and only the mouth corner, at the hinge, bends. `tests/test_dino_jaws.gd` opens every jaw (forged and HD) as wide as `DinoRig` does and fails if any skin triangle stretches.
+
 ## Regenerating and reviewing
 
 Regenerate one dinosaur after changing its body plan or species model data:
@@ -74,7 +78,7 @@ Results for all 14 species:
 
 `tools/scene_profile.gd` was run at 2868×1320 on the M2, once as is and once with `--hd-dinos`. The HD models changed frame times by between −4% and +1% in every scene and setting, which is within run-to-run noise. Battle at desktop defaults was 4.86 ms forged and 4.77 ms HD; Ember Caldera field was 11.11 and 10.93 ms. Fewer triangles balances out the two texture samples. These numbers are for the Mac. No iPhone run has been made, and device texture memory has not been measured.
 
-The scales and belly plates read clearly in close-ups and finishers, but only subtly at normal battle-camera distance. Silhouette, proportions and procedural animation are the same as the forged models, because they come from them. The remakes keep the original paint's quirks, such as Emberfang's pale flank patches and the stretched mouth corner when a jaw opens wide.
+The scales and belly plates read clearly in close-ups and finishers, but only subtly at normal battle-camera distance. Silhouette, proportions and procedural animation are the same as the forged models, because they come from them. The remakes keep the original paint's quirks, such as Emberfang's pale flank patches.
 
 ## Emberfang benchmark additions
 
