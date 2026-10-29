@@ -124,9 +124,10 @@ def jaws(c, hinge, tip_z, cut_y0, cut_y1, half_width, upper, lower, slope_deg=No
     R = rot_x(-ang)
     cen = V(0, (cut_y0 + cut_y1) / 2 - 0.004, (z0 + z1) / 2)
     half = V(half_width, 0.011, abs(z1 - z0) / 2)
-    c.add(Cut(Box(cen, half, "head", rot=R, round_r=0.008), k=0.012))
+    slit = c.add(Cut(Box(cen, half, "head", rot=R, round_r=0.008), k=0.012))
     n = R @ V(0, 1, 0)
-    c.mouth = {"head": "head", "jaw": "jaw", "hinge": V(0, cut_y0, z0), "p": cen, "n": n, "fwd": V(0, 0, -1)}
+    c.mouth = {"head": "head", "jaw": "jaw", "hinge": V(0, cut_y0, z0), "p": cen, "n": n, "fwd": V(0, 0, -1),
+               "along": R @ V(0, 0, -1), "slit": slit}
     return cen, n
 
 
@@ -761,7 +762,7 @@ def pachy(c, F):
     H = lambda *a: piv + (V(*a) - piv) * hs
     c.bone("head", "neck1", piv)
     tip = _herbivore_head(c, H, hs, (0, 1.52, -0.86), (0.125, 0.115, 0.14), ((0, 1.5, -0.9), (0, 1.43, -1.06)), (0.085, 0.05),
-                          ((0, 1.41, -0.86), (0, 1.4, -1.03)), (0.062, 0.04), (0, 1.425, -0.86), (0.43, 0.415), half_width=0.15)
+                          ((0, 1.41, -0.86), (0, 1.4, -1.03)), (0.062, 0.04), (0, 1.425, -0.86), (1.43, 1.415), half_width=0.15)
     dc = H(0, 1.62, -0.8)
     bolts = int(F.get("dome_bolts", 0))
     c.add(Ellipsoid(dc, V(0.155, 0.15, 0.17) * hs, "head", k=0.05 * hs, sigma=0.03, mat="plain" if bolts else "dome"), "head")
