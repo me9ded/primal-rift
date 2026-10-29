@@ -2,7 +2,7 @@
 
 ## Current asset path
 
-The roster uses the in-repository Python SDF forge, not artist-authored Blender files. This keeps the game self-contained and gives every generated dinosaur a predictable GLB/skeleton contract. The forge uses Python 3 and NumPy; no paid tools, add-ons, subscriptions, or external assets are required. Blender and AccuRIG are not part of the validated pipeline.
+The roster uses the in-repository Python SDF forge, not artist-authored Blender files. This keeps the game self-contained and gives every generated dinosaur a predictable GLB/skeleton contract. The forge uses Python 3 and NumPy; no paid tools, add-ons, subscriptions, or external assets are required. AccuRIG is not used. Blender is used only for the optional, experimental HD remakes described below; the game and the forged models never need it.
 
 ```text
 data/species.json
@@ -29,6 +29,52 @@ godot --path . -s res://tools/model_view.gd -- emberfang /tmp/emberfang-review
 The model review renders front three-quarter, side, rear three-quarter, head close-up, bite, roar, walk and hit poses from the actual Godot-loaded model. Inspect all images; a successful Python export or headless resource import alone does not validate shape, weight deformation or framing. `scripts/forge.sh dinos` regenerates the full roster and reimports it. Do not run the all-roster command to review one species.
 
 The existing generator is the authoritative editable source. Do not hand-edit generated GLBs. If a future authored model is justified, keep its `.blend` outside generated output, export runtime `.glb` under `assets/models/dinos/`, match the units/axis/bone contract above (or add a deliberate adapter), then verify the imported asset in battle and Collection before replacing the generated model. There is no authored-model export pipeline validated yet.
+
+## Blender HD remakes (experimental)
+
+`tools/blender/remake_dino.py` turns a forged model into a lighter, UV-mapped, textured one. The forged GLB stays the shape and weight source, so a remake follows the same species data and can be regenerated at any time. All 14 species have a remake. They are off by default while they are evaluated side by side with the forged models.
+
+```bash
+# Blender 5.2.3 (brew install --cask blender); 15-40 s and up to about 3 GB RAM per species
+blender -b --factory-startup -P tools/blender/remake_dino.py -- emberfang
+godot --headless --path . --import
+scripts/run.sh -- --hd-dinos          # play with HD remakes where they exist
+godot --path . --resolution 1280x720 -s res://tools/hd_compare.gd -- --shots=/tmp/hd   # forged (left) vs HD (right)
+```
+
+What the script does, all in glTF axes (the GLB is read with NumPy, never through Blender's glTF importer):
+
+1. Builds the forged skin in Blender with one vertex group per joint, smooths it, and decimates it to 14,000 triangles. Head and jaw vertices are protected from decimation, so the face and teeth keep their shape. Then it unwraps UVs.
+2. Builds the bake source: the low mesh, subdivided and then voxel-remeshed at 5 mm, so it hugs the low mesh and has evenly spaced vertices. The subdivided decimated triangles alone smear the scale noise into streaks. The source takes:
+   - bone weights from the low mesh;
+   - sharp forged colours from the nearest point on the full forged skin.
+3. Sculpts scales (cellular noise: finer and shallower on the head), plus ventral belly plates, onto that source. Horns, spikes and teeth stay smooth.
+4. Bakes in Cycles from the source onto the low mesh with a 12 mm cage:
+   - a 2048² tangent-space normal map, with outlier texels on thin tips flattened;
+   - an albedo of the forged colours, with darkened scale borders and slight per-scale variation; the forged glow mask goes in alpha.
+
+   The source stays within millimetres of the low mesh, so rays never have to cross a thin frill, sail or wing. An earlier version ray-cast the colour from the full forged skin with a 35 mm cage, which baked the head through Thornfrill's frill. Texels where a ray misses get a flat normal and the low mesh's own colour instead of black.
+5. Writes `assets/models/dinos_hd/<id>.glb` with `tools/forge/glb.py`, using the skeleton read straight from the source GLB. The output keeps:
+   - the forged bone names, hierarchy and identity rests;
+   - the top four weights per vertex;
+   - the forged colours as vertex colour (the outline shader tints from it);
+   - the unchanged eye surface.
+
+Godot imports a new PNG lossless and without mipmaps. For a new species, set `compress/mode=2` and `mipmaps/generate=true` in both `.import` files, plus `compress/normal_map=1` for the normal map. `tests/test_hd_models.gd` fails until this is done.
+
+At runtime `DinoBuilder` loads the remake only when `DinoBuilder.use_hd` is set (the `--hd-dinos` user argument) and all three files exist. It turns on `use_textures` in `creature.gdshader`; that is the only difference, and `DinoRig` is unchanged. `tests/test_hd_models.gd` checks that each remake's skeleton matches the forged one bone for bone, that it has UVs, fewer triangles and both textures, and that the builder only uses it when asked.
+
+Results for all 14 species:
+
+| | Forged | HD remake |
+|---|---|---|
+| Skin triangles | 31,176–140,152 (Verdantitan) | 14,000 each |
+| Files | 2.0 MB GLB (Emberfang) | about 0.7 MB GLB + two 2048² PNGs per species; 132 MB for all 14 in the repository |
+| Video memory | vertex data only | two VRAM-compressed 2048² textures with mipmaps per species on screen |
+
+`tools/scene_profile.gd` was run at 2868×1320 on the M2, once as is and once with `--hd-dinos`. The HD models changed frame times by between −4% and +1% in every scene and setting, which is within run-to-run noise. Battle at desktop defaults was 4.86 ms forged and 4.77 ms HD; Ember Caldera field was 11.11 and 10.93 ms. Fewer triangles balances out the two texture samples. These numbers are for the Mac. No iPhone run has been made, and device texture memory has not been measured.
+
+The scales and belly plates read clearly in close-ups and finishers, but only subtly at normal battle-camera distance. Silhouette, proportions and procedural animation are the same as the forged models, because they come from them. The remakes keep the original paint's quirks, such as Emberfang's pale flank patches and the stretched mouth corner when a jaw opens wide.
 
 ## Emberfang benchmark additions
 
