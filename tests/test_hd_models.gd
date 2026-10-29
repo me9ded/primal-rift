@@ -73,6 +73,20 @@ func test_hd_model_is_textured_and_lighter() -> void:
 		orig.free()
 
 
+## Godot imports a new PNG lossless and without mipmaps: four times the
+## video memory, and the scale pattern shimmers at battle distance.
+func test_hd_textures_import_compressed_with_mipmaps() -> void:
+	for sp in _remade():
+		for t in ["_albedo.png", "_normal.png"]:
+			var cfg := ConfigFile.new()
+			var path: String = DinoBuilder.HD_DIR + sp + t + ".import"
+			assert_eq(cfg.load(path), OK, "%s loads" % path)
+			assert_eq(int(cfg.get_value("params", "compress/mode", -1)), 2, "%s%s is VRAM-compressed" % [sp, t])
+			assert_true(bool(cfg.get_value("params", "mipmaps/generate", false)), "%s%s has mipmaps" % [sp, t])
+			assert_eq(int(cfg.get_value("params", "compress/normal_map", -1)), 1 if t == "_normal.png" else 0,
+				"%s%s normal-map compression flag" % [sp, t])
+
+
 func test_builder_uses_hd_only_when_asked() -> void:
 	var sp: String = _remade()[0]
 	var was: bool = DinoBuilder.use_hd

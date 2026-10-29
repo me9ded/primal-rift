@@ -6,9 +6,9 @@ skin weights, and produces a lighter, UV-mapped mesh with baked textures:
   low:  the forged skin, smoothed and decimated to a game budget; keeps the
         bone weights (vertex groups survive decimation)
   high: sculpted scales (cellular noise) and ventral belly plates displaced
-        onto subdivided copies: of the full forged skin for the colour bake,
-        of the low mesh for the normal bake (so the normal map holds only
-        the scale detail, not decimation error)
+        onto a subdivided copy of the low mesh (so the maps hold only the
+        scale detail, not decimation error), which takes the forged
+        colours from the nearest point on the full forged skin
   bake: high -> low in Cycles: a tangent-space normal map, and an albedo
         with the forged colours, darkened scale borders and a little
         per-scale variation; alpha carries the forged glow mask
@@ -21,6 +21,9 @@ eye surface is copied unchanged.
 Usage (Blender 5.x):
   blender -b --factory-startup -P tools/blender/remake_dino.py -- emberfang
 Output: assets/models/dinos_hd/<species>.glb, _albedo.png, _normal.png
+For a new species, after Godot first imports the PNGs, set compress/mode=2
+and mipmaps/generate=true in both .import files (and compress/normal_map=1
+for the normal map); tests/test_hd_models.gd checks this.
 """
 import json
 import math
@@ -51,8 +54,8 @@ HEAD_KEEP = 4.0           # how strongly decimation spares the head
 HEAD_CELL = 0.55          # head and jaw scales, relative to SCALE_CELL
 HEAD_DEPTH = 0.35         # and their depth
 SMOOTH_ITER = 4           # removes surface-nets stair steps before anything else
-CAGE = 0.035             # colour bake: full forged shape -> low
-CAGE_NORMAL = 0.008      # normal bake: the source hugs the low mesh
+CAGE = 0.012             # bake cage: the sculpted source hugs the low mesh
+VOXEL = 0.005            # remesh size of the sculpted source (scales are 0.042)
 
 ACC_TYPES = {5126: np.float32, 5123: np.uint16, 5121: np.uint8, 5125: np.uint32}
 ACC_SIZES = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
@@ -320,8 +323,10 @@ def bake_material(ob, image):
     return tex
 
 
-def high_material(ob, mode):
-    """Emission material on the high mesh: 'albedo' or 'glow'."""
+def high_material(ob, mode, image=None):
+    """Emission material: 'albedo' or 'glow' from the colour attributes,
+    'flat' (the forged colour alone) or 'cover' (white where a bake ray
+    hits). With `image`, also the bake target (for baking onto itself)."""
     mat = bpy.data.materials.new("high_" + mode)
     mat.use_nodes = True
     nt = mat.node_tree
@@ -331,8 +336,16 @@ def high_material(ob, mode):
     emit = nt.nodes.new("ShaderNodeEmission")
     forged = nt.nodes.new("ShaderNodeVertexColor")
     forged.layer_name = "forged"
+    if image is not None:
+        tex = nt.nodes.new("ShaderNodeTexImage")
+        tex.image = image
+        nt.nodes.active = tex
     if mode == "glow":
         nt.links.new(forged.outputs["Alpha"], emit.inputs["Color"])
+    elif mode == "flat":
+        nt.links.new(forged.outputs["Color"], emit.inputs["Color"])
+    elif mode == "cover":
+        emit.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
     else:
         cav = nt.nodes.new("ShaderNodeVertexColor")
         cav.layer_name = "cavity"
@@ -363,6 +376,18 @@ def high_material(ob, mode):
     ob.data.materials.append(mat)
 
 
+def bake_self(ob, image, mode):
+    """Bakes an object's own colour attribute into its UV layout."""
+    high_material(ob, mode, image)
+    sc = bpy.context.scene
+    sc.render.bake.use_selected_to_active = False
+    sc.render.bake.margin = 16
+    sc.render.bake.margin_type = "EXTEND"
+    select_only(ob)
+    bpy.ops.object.bake(type="EMIT")
+    log("baked %s (self)" % mode)
+
+
 def bake(high, low, kind, image, high_mode=None, cage=CAGE):
     if high_mode:
         high_material(high, high_mode)
@@ -370,7 +395,7 @@ def bake(high, low, kind, image, high_mode=None, cage=CAGE):
     sc = bpy.context.scene
     sc.render.bake.use_selected_to_active = True
     sc.render.bake.cage_extrusion = cage
-    sc.render.bake.max_ray_distance = cage * 3.0
+    sc.render.bake.max_ray_distance = cage * 2.0
     sc.render.bake.margin = 16
     sc.render.bake.margin_type = "EXTEND"
     bpy.ops.object.select_all(action="DESELECT")
@@ -503,55 +528,81 @@ def main(species):
 
     low = make_low(base, head_joints)
 
-    # Normal map source: the game mesh itself, subdivided and sculpted, so
-    # the map carries only the scale detail. Baking from the full forged
-    # shape instead puts garbage on thin parts (teeth, claws, spikes) where
-    # decimation moved the surface more than the bake cage can bridge.
-    high_n = low.copy()
-    high_n.data = low.data.copy()
-    high_n.name = "high_normals"
-    bpy.context.scene.collection.objects.link(high_n)
-    sub_n = high_n.modifiers.new("subdiv", "SUBSURF")
-    sub_n.levels = SUBDIV + 1
-    sub_n.render_levels = SUBDIV + 1
-    apply_modifiers(high_n)
-    sculpt_scales(high_n, colors, head_joints)
-    log("normal source: %d verts" % len(high_n.data.vertices))
-
-    high = base
+    # Bake source: the game mesh itself, subdivided and sculpted, so the
+    # maps carry only the scale detail and the bake rays only have to bridge
+    # a few millimetres. Ray-casting from the full forged shape instead puts
+    # garbage on thin parts (teeth, claws, spikes, frills, wing membranes)
+    # where decimation moved the surface by more than a frill is thick: the
+    # rays start behind it and pick up its back or the body behind it.
+    high = low.copy()
+    high.data = low.data.copy()
     high.name = "high"
-    # Simple subdivision keeps the high surface on the low one (Catmull-Clark
-    # shrinks it and the bake rays then miss); a light smooth rounds facets.
+    bpy.context.scene.collection.objects.link(high)
+    high.vertex_groups.clear()
     sub = high.modifiers.new("subdiv", "SUBSURF")
-    sub.subdivision_type = "SIMPLE"
     sub.levels = SUBDIV
     sub.render_levels = SUBDIV
-    sm2 = high.modifiers.new("smooth", "LAPLACIANSMOOTH")
-    sm2.iterations = 2
-    sm2.lambda_factor = 0.4
-    sm2.use_volume_preserve = True
+    # Decimation leaves long thin triangles, and noise sampled on their
+    # subdivided vertices smears into streaks. A voxel remesh gives the
+    # scales evenly spaced vertices to be sculpted on.
+    rm = high.modifiers.new("remesh", "REMESH")
+    rm.mode = "VOXEL"
+    rm.voxel_size = VOXEL
+    rm.adaptivity = 0.0
+    apply_modifiers(high)
+    # Bone weights (for the finer head scales) from the low mesh, and sharp
+    # forged colours from the nearest point on the smoothed forged mesh (the
+    # decimated low mesh only holds a blurred copy of them).
+    for g in low.vertex_groups:
+        high.vertex_groups.new(name=g.name)
+    high.data.color_attributes.new("forged", "FLOAT_COLOR", "POINT")
+    for src, kind in ((low, "VGROUP_WEIGHTS"), (base, "COLOR_VERTEX")):
+        dt = high.modifiers.new(kind, "DATA_TRANSFER")
+        dt.object = src
+        dt.use_vert_data = True
+        dt.data_types_verts = {kind}
+        dt.vert_mapping = "POLYINTERP_NEAREST"
+        if kind == "VGROUP_WEIGHTS":
+            dt.layers_vgroup_select_src = "ALL"
+            dt.layers_vgroup_select_dst = "NAME"
+        else:
+            dt.layers_vcol_vert_select_src = "ALL"
+            dt.layers_vcol_vert_select_dst = "NAME"
     apply_modifiers(high)
     log("high: %d verts" % len(high.data.vertices))
     sculpt_scales(high, colors, head_joints)
     log("sculpted scales")
 
     os.makedirs(OUT_DIR, exist_ok=True)
+    base.hide_render = True
+    # Where a bake ray misses (the smoothed high surface pulls away from the
+    # low one on sharp tips), fall back to a flat normal and to the low
+    # mesh's own forged colour instead of black.
+    img_c = new_image("cover", True)
+    bake(high, low, "EMIT", img_c, "cover")
+    hit = image_np(img_c)[..., :1] > 0.5
+    missed = int((~hit).sum())
+    img_f = new_image("fallback", False)
+    bake_self(low, img_f, "flat")
+    fallback = image_np(img_f).copy()
+    img_fg = new_image("fallback_glow", True)
+    bake_self(low, img_fg, "glow")
+    fallback_glow = image_np(img_fg)[..., 0].copy()
+
     img_n = new_image("normal", True)
-    high.hide_render = True
-    bake(high_n, low, "NORMAL", img_n, cage=CAGE_NORMAL)
-    high.hide_render = False
-    high_n.hide_render = True
-    save_png(img_n, os.path.join(OUT_DIR, species + "_normal.png"), clean_normals(image_np(img_n)))
+    bake(high, low, "NORMAL", img_n)
+    normal = np.where(hit, image_np(img_n), np.array([0.5, 0.5, 1.0, 1.0], np.float32))
+    save_png(img_n, os.path.join(OUT_DIR, species + "_normal.png"), clean_normals(normal))
 
     img_a = new_image("albedo", False)
     bake(high, low, "EMIT", img_a, "albedo")
-    albedo = image_np(img_a).copy()
+    albedo = np.where(hit, image_np(img_a), fallback)
     img_g = new_image("glow", True)
     bake(high, low, "EMIT", img_g, "glow")
-    glow = image_np(img_g)
-    albedo[..., 3] = glow[..., 0]
+    albedo[..., 3] = np.where(hit[..., 0], image_np(img_g)[..., 0], fallback_glow)
     out_img = bpy.data.images.new("albedo_out", TEX, TEX, alpha=True, float_buffer=False)
     save_png(out_img, os.path.join(OUT_DIR, species + "_albedo.png"), albedo)
+    log("ray misses filled: %d texels" % missed)
 
     part = low_arrays(low, len(bones))
     parts = [part] + ([eye] if eye else [])

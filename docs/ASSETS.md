@@ -16,7 +16,7 @@ The engine is Godot (MIT licence) and is not bundled in the repository.
 | Asset | How it is made | Where |
 |---|---|---|
 | 14 dinosaur models | Sculpted from signed-distance shapes (ellipsoids, round cones, boxes, cut-outs) in 10 body plans: theropod, spinosaur, raptor, hadrosaur, stego, ankylo, ceratops, pachy, ptero and sauropod. Meshed with surface nets, painted per vertex (patterns, sail, frill, dome and membrane gradients, glowing stripes and cracks), skinned to a skeleton and written as GLB. Colours, patterns and features come from `data/species.json` | `tools/forge/forge.py`, `plans.py`, `creature.py` → `assets/models/dinos/` |
-| HD dinosaur remakes (experimental; Emberfang only) | Blender 5.2.3 script: the forged model decimated to 14k triangles and UV-unwrapped, with sculpted scales baked into a normal map and albedo. Same skeleton. Off unless the game runs with `--hd-dinos` | `tools/blender/remake_dino.py` → `assets/models/dinos_hd/`; see [CREATURE_PIPELINE.md](CREATURE_PIPELINE.md) |
+| HD dinosaur remakes (experimental, all 14 species) | Blender 5.2.3 script: the forged model decimated to 14k triangles and UV-unwrapped, with sculpted scales baked into a normal map and albedo. Same skeleton. Off unless the game runs with `--hd-dinos` | `tools/blender/remake_dino.py` → `assets/models/dinos_hd/`; see [CREATURE_PIPELINE.md](CREATURE_PIPELINE.md) |
 | Dinosaur animation | Code-driven skeleton poses: idle breathing, tail sway, blinking, walk, attack styles, hit, defeat, victory, wing flaps | `src/visual/dino_rig.gd` |
 | 11 people (player and 10 NPCs) | Same pipeline: anime proportions, tall cel eyes, clumped hair, 8 outfit styles with accessories, skinned skeleton | `tools/forge/people.py` → `assets/models/people/` |
 | People animation | Procedural walk/run cycle with an idle (breathing, glances, ponytail sway) | `src/world/humanoid.gd` |
@@ -52,7 +52,7 @@ The art direction asked for available licensed assets to be investigated. Openly
 The models are deliberate stylised sculpts, each with an anime head and eyes, rigged limbs and family features (sails, plates, frills, domes, wings, clubs, feathers), but they are **generated, not hand-sculpted or hand-animated by an artist**. Compared with production art:
 
 - Topology is a dense uniform mesh (16k–70k vertices per dinosaur) instead of artist retopology.
-- Skin detail is vertex colour, not textures (the experimental Emberfang HD remake adds baked albedo and normal maps, still generated, not hand-painted).
+- Skin detail is vertex colour, not textures (the experimental HD remakes add baked albedo and normal maps, still generated, not hand-painted).
 - Animation is procedural, not keyframed.
 
 A production release could replace any GLB with an authored model that keeps the same bone names (see `src/visual/dino_rig.gd`) without code changes. The synthesised audio is original and functional, not studio-produced.
