@@ -173,6 +173,10 @@ func _build_plates() -> void:
 		medal.custom_minimum_size = Vector2(124, 124)
 		medal.size = medal.custom_minimum_size
 		medal.position = Vector2(0, 2) if left else Vector2(326, 2)
+		var shade := UI.disc_shadow(62, 6, 0.55)
+		shade.size = medal.size
+		shade.position = medal.position
+		plate.add_child(shade)
 		medal.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 		medal.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		medal.add_theme_stylebox_override("panel", UI.box(UI.PANEL_2, UI.LINE, 62, 0, 0, 0))
@@ -189,10 +193,7 @@ func _build_plates() -> void:
 		ring.size = medal.size
 		ring.position = medal.position
 		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var rs := UI.box(Color(0, 0, 0, 0), UI.AMBER, 62, 5, 0, 0)
-		rs.shadow_color = Color(UI.INK, 0.55)
-		rs.shadow_size = 6
-		ring.add_theme_stylebox_override("panel", rs)
+		ring.add_theme_stylebox_override("panel", UI.box(Color(0, 0, 0, 0), UI.AMBER, 62, 5, 0, 0))
 		plate.add_child(ring)
 		plates[side] = {"panel": plate, "name": name, "element": el_slot, "level": lvl, "hp_bar": hp_bar, "ghost": ghost,
 			"hp_label": hp_label, "pips": pips, "statuses": statuses, "team": team, "shown_hp": -1, "portrait": tex, "medal": medal}

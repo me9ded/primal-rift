@@ -12,6 +12,7 @@ const DEFAULTS := {
 	"vsync": true,
 	"shadows": 2,  # 0 off, 1 low, 2 medium, 3 high
 	"outlines": true,
+	"hd_dinos": true,  # textured Blender remakes instead of the forged vertex-colour models
 	"glow": true,
 	"render_scale": 1.0,
 	"mouse_sensitivity": 1.0,

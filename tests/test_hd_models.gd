@@ -6,6 +6,7 @@ extends "res://tests/test_case.gd"
 
 const DataDB = preload("res://src/core/data_db.gd")
 const DinoBuilder = preload("res://src/visual/dino_builder.gd")
+const Settings = preload("res://src/core/settings.gd")
 
 
 func _skeleton(inst: Node) -> Skeleton3D:
@@ -87,12 +88,20 @@ func test_hd_textures_import_compressed_with_mipmaps() -> void:
 				"%s%s normal-map compression flag" % [sp, t])
 
 
+func test_hd_is_the_default_setting() -> void:
+	assert_true(Settings.DEFAULTS.hd_dinos, "HD remakes are on in fresh settings")
+	assert_true(Settings.defaults().hd_dinos, "and on mobile defaults")
+	if not ("--hd-dinos" in OS.get_cmdline_user_args() or "--forged-dinos" in OS.get_cmdline_user_args()):
+		assert_true(DinoBuilder.hd_from_args(true), "the setting decides without an override argument")
+		assert_false(DinoBuilder.hd_from_args(false), "and can turn them off")
+
+
 func test_builder_uses_hd_only_when_asked() -> void:
 	var sp: String = _remade()[0]
 	var was: bool = DinoBuilder.use_hd
 	DinoBuilder.use_hd = false
 	var rig = DinoBuilder.build(sp)
-	assert_false(rig.materials[0].get_shader_parameter("use_textures") == true, "off by default")
+	assert_false(rig.materials[0].get_shader_parameter("use_textures") == true, "forged when HD is off")
 	rig.free()
 	DinoBuilder.use_hd = true
 	rig = DinoBuilder.build(sp)

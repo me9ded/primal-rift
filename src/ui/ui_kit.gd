@@ -307,6 +307,20 @@ static func bar(value: float, max_value: float, color: Color, height: int = 14) 
 	return b
 
 
+## A disc that only casts a drop shadow, placed under a round medallion.
+## The shadow cannot go on the ring drawn over the portrait: StyleBoxFlat
+## fills a shadow under the whole shape even when its centre is
+## transparent, which veiled the portrait in dark blue.
+static func disc_shadow(radius: int, shadow: int, alpha: float) -> Panel:
+	var p := Panel.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var s := box(INK, INK, radius, 0, 0, 0)
+	s.shadow_color = Color(INK, alpha)
+	s.shadow_size = shadow
+	p.add_theme_stylebox_override("panel", s)
+	return p
+
+
 ## Round portrait of a species clipped to a gold ring (element-tinted fill).
 ## `size` is the diameter; `flip` mirrors the portrait to face right.
 static func medallion(species_id: String, size: int, flip: bool = false, ring: Color = AMBER) -> Control:
@@ -315,6 +329,9 @@ static func medallion(species_id: String, size: int, flip: bool = false, ring: C
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var el := String(DataDB.get_species(species_id).get("element", ""))
 	var fill := DataDB.element_color(el).darkened(0.45) if el != "" else PANEL_2
+	var shade := disc_shadow(size / 2, 4, 0.5)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(shade)
 	var medal := Panel.new()
 	medal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	medal.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
@@ -332,10 +349,7 @@ static func medallion(species_id: String, size: int, flip: bool = false, ring: C
 	var rim := Panel.new()
 	rim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var rs := box(Color(0, 0, 0, 0), ring, size / 2, maxi(2, size / 22), 0, 0)
-	rs.shadow_color = Color(INK, 0.5)
-	rs.shadow_size = 4
-	rim.add_theme_stylebox_override("panel", rs)
+	rim.add_theme_stylebox_override("panel", box(Color(0, 0, 0, 0), ring, size / 2, maxi(2, size / 22), 0, 0))
 	root.add_child(rim)
 	return root
 

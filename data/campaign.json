@@ -4,7 +4,13 @@
     "starters": [
       "emberfang",
       "rippletooth",
-      "mossback"
+      "mossback",
+      "scorchcrest",
+      "tidecleaver",
+      "fernback",
+      "voltdome",
+      "bouldermaul",
+      "galewing"
     ],
     "starter_level": 5,
     "player_look": {
@@ -1201,7 +1207,7 @@
       ],
       [
         "Prof. Okoye",
-        "I've prepared three fossils. Choose one, and we'll wake it together in the Revival Chamber."
+        "I've prepared nine fossils. Choose one, and we'll wake it together in the Revival Chamber."
       ]
     ],
     "intro_after": [
