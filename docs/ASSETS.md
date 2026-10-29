@@ -11,12 +11,20 @@ Primal Rift has original characters, creatures, names, story, dialogue, UI and a
 
 The engine is Godot (MIT licence) and is not bundled in the repository.
 
+## Supplied concept art
+
+| Files | Source | Use |
+|---|---|---|
+| `docs/concept/dino_pack_01/` (six PNG sprites, their SVG sources, `PACK_README.md`, `pack_dinos.json`) | "Primal Rift: Dino Pack 01", supplied by the project owner as `primal_rift_dino_pack_01.zip` (29 Oct 2026). Its README states the designs, names and element wheel are original to Primal Rift and do not reuse Dinosaur King characters | Reference only, for the 3D models of Scorchcrest, Tidecleaver, Voltdome, Bouldermaul, Fernback and Galewing. The folder has a `.gdignore`, so Godot does not import it and nothing in it ships with the game |
+
+The pack's own battle data (stats on a 400-point scale, moves, passives, a fire/water/grass/earth/lightning/wind wheel) belongs to a different battle system and is kept for reference only. The six species in `data/species.json` keep each design's role and stat shape, at this game's stat scale, with moves from this game's move list. Their elements map fire→flame, water→tide, grass→nature, earth→stone and lightning→thunder. The game has no wind element, so Galewing is frost. The pack's 2D sprite scripts are not used. The origin of the pack's art has not been verified beyond what its README says.
+
 ## Generated in this project
 
 | Asset | How it is made | Where |
 |---|---|---|
-| 14 dinosaur models | Sculpted from signed-distance shapes (ellipsoids, round cones, boxes, cut-outs) in 10 body plans: theropod, spinosaur, raptor, hadrosaur, stego, ankylo, ceratops, pachy, ptero and sauropod. Meshed with surface nets, painted per vertex (patterns, sail, frill, dome and membrane gradients, glowing stripes and cracks), skinned to a skeleton and written as GLB. Colours, patterns and features come from `data/species.json` | `tools/forge/forge.py`, `plans.py`, `creature.py` → `assets/models/dinos/` |
-| HD dinosaur remakes (experimental, all 14 species) | Blender 5.2.3 script: the forged model decimated to 14k triangles and UV-unwrapped, with sculpted scales baked into a normal map and albedo. Same skeleton. Off unless the game runs with `--hd-dinos` | `tools/blender/remake_dino.py` → `assets/models/dinos_hd/`; see [CREATURE_PIPELINE.md](CREATURE_PIPELINE.md) |
+| 20 dinosaur models | Sculpted from signed-distance shapes (ellipsoids, round cones, boxes, cut-outs) in 10 body plans: theropod, spinosaur, raptor, hadrosaur, stego, ankylo, ceratops, pachy, ptero and sauropod. Meshed with surface nets, painted per vertex (patterns, sail, frill, dome and membrane gradients, glowing stripes and cracks), skinned to a skeleton and written as GLB. Colours, patterns and features come from `data/species.json` | `tools/forge/forge.py`, `plans.py`, `creature.py` → `assets/models/dinos/` |
+| HD dinosaur remakes (experimental, all 20 species) | Blender 5.2.3 script: the forged model decimated to 14k triangles and UV-unwrapped, with sculpted scales baked into a normal map and albedo. Same skeleton. Off unless the game runs with `--hd-dinos` | `tools/blender/remake_dino.py` → `assets/models/dinos_hd/`; see [CREATURE_PIPELINE.md](CREATURE_PIPELINE.md) |
 | Dinosaur animation | Code-driven skeleton poses: idle breathing, tail sway, blinking, walk, attack styles, hit, defeat, victory, wing flaps | `src/visual/dino_rig.gd` |
 | 11 people (player and 10 NPCs) | Same pipeline: anime proportions, tall cel eyes, clumped hair, 8 outfit styles with accessories, skinned skeleton | `tools/forge/people.py` → `assets/models/people/` |
 | People animation | Procedural walk/run cycle with an idle (breathing, glances, ponytail sway) | `src/world/humanoid.gd` |

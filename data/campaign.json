@@ -158,6 +158,18 @@
         [
           "voltclaw",
           1.5
+        ],
+        [
+          "fernback",
+          2
+        ],
+        [
+          "tidecleaver",
+          1.5
+        ],
+        [
+          "scorchcrest",
+          1.2
         ]
       ],
       "fossil_sites": [
@@ -188,7 +200,8 @@
             -5
           ],
           "drops": {
-            "tidecrest": 1
+            "tidecrest": 1,
+            "fernback": 0.5
           }
         },
         {
@@ -218,7 +231,8 @@
             6
           ],
           "drops": {
-            "emberfang": 1
+            "emberfang": 1,
+            "tidecleaver": 0.5
           }
         },
         {
@@ -395,6 +409,18 @@
         [
           "skyrend",
           0.4
+        ],
+        [
+          "voltdome",
+          2
+        ],
+        [
+          "bouldermaul",
+          1.5
+        ],
+        [
+          "galewing",
+          0.4
         ]
       ],
       "fossil_sites": [
@@ -425,7 +451,8 @@
             0
           ],
           "drops": {
-            "cragshell": 1
+            "cragshell": 1,
+            "voltdome": 0.5
           }
         },
         {
@@ -456,7 +483,8 @@
           ],
           "drops": {
             "cragshell": 1,
-            "rimehorn": 1
+            "rimehorn": 1,
+            "bouldermaul": 0.5
           }
         },
         {
@@ -617,6 +645,14 @@
         [
           "thornfrill",
           1
+        ],
+        [
+          "scorchcrest",
+          1.5
+        ],
+        [
+          "galewing",
+          0.8
         ]
       ],
       "fossil_sites": [
@@ -647,7 +683,8 @@
             -2
           ],
           "drops": {
-            "ashmaw": 1
+            "ashmaw": 1,
+            "scorchcrest": 0.5
           }
         },
         {
@@ -677,7 +714,8 @@
             -40
           ],
           "drops": {
-            "thornfrill": 2
+            "thornfrill": 2,
+            "galewing": 0.3
           },
           "rare": true
         },
