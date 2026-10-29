@@ -34,13 +34,13 @@ static func texture(species_id: String) -> Texture2D:
 	e.background_mode = Environment.BG_CLEAR_COLOR
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.7, 0.74, 0.95)
-	e.ambient_light_energy = 0.8
+	e.ambient_light_energy = 0.7
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.environment = e
 	vp.add_child(env)
 	var key := DirectionalLight3D.new()
 	key.rotation_degrees = Vector3(-35, -150, 0)
-	key.light_energy = 1.3
+	key.light_energy = 1.15
 	vp.add_child(key)
 	var rig: Node3D = DinoBuilder.build(species_id)
 	rig.process_mode = Node.PROCESS_MODE_DISABLED
@@ -50,7 +50,8 @@ static func texture(species_id: String) -> Texture2D:
 	vp.add_child(cam)
 	var target := _head_position(rig)
 	var h: float = rig.height
-	var dist := clampf(h * 1.15, 1.6, 6.0)
+	# capped so a long-necked species is framed on its head, not its height
+	var dist := clampf(h * 1.15, 1.6, 3.25)
 	var dir := Vector3(-0.62, 0.18, -1.0).normalized()
 	# not in the tree yet, so build the transform directly (a viewport child's
 	# local transform is its world transform)

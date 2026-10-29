@@ -155,6 +155,9 @@ func _set_face(speaker: String) -> void:
 	_tag.position.x = 168 if tex else 20
 	if tex == null:
 		return
+	var shade := UI.disc_shadow(88, 6, 0.55)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_face.add_child(shade)
 	var medal := Panel.new()
 	medal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	medal.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
@@ -171,10 +174,7 @@ func _set_face(speaker: String) -> void:
 	var rim := Panel.new()
 	rim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var rs := UI.box(Color(0, 0, 0, 0), UI.AMBER, 88, 5, 0, 0)
-	rs.shadow_color = Color(UI.INK, 0.55)
-	rs.shadow_size = 6
-	rim.add_theme_stylebox_override("panel", rs)
+	rim.add_theme_stylebox_override("panel", UI.box(Color(0, 0, 0, 0), UI.AMBER, 88, 5, 0, 0))
 	_face.add_child(rim)
 
 
