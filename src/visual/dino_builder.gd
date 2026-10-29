@@ -15,10 +15,19 @@ const MODEL_DIR := "res://assets/models/dinos/"
 const HD_DIR := "res://assets/models/dinos_hd/"
 
 static var outlines_enabled := true
-## Use an HD remake where one exists. Off while they are being evaluated;
-## the --hd-dinos command-line argument turns it on.
-static var use_hd := "--hd-dinos" in OS.get_cmdline_user_args()
+## Use an HD remake where one exists. Game sets it from the "hd_dinos"
+## setting; the --hd-dinos and --forged-dinos user arguments override that.
+static var use_hd := hd_from_args(true)
 static var _scenes: Dictionary = {}
+
+
+static func hd_from_args(setting: bool) -> bool:
+	var args := OS.get_cmdline_user_args()
+	if "--hd-dinos" in args:
+		return true
+	if "--forged-dinos" in args:
+		return false
+	return setting
 
 
 static func model_path(species_id: String) -> String:

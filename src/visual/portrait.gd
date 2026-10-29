@@ -113,6 +113,15 @@ static func person(id: String, look: Dictionary) -> Texture2D:
 	return tex
 
 
+## Drops the cached species portraits so the next request renders the model
+## now in use (after the HD setting changes). Textures already on screen
+## keep their viewport until the UI showing them is rebuilt.
+static func forget_species() -> void:
+	for k in _cache.keys():
+		if not String(k).begins_with("person:"):
+			_cache.erase(k)
+
+
 static func _head_position(rig: Node3D) -> Vector3:
 	var skel: Skeleton3D = rig.get("skeleton")
 	if skel:

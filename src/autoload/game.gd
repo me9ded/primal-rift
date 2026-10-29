@@ -8,6 +8,7 @@ const Settings = preload("res://src/core/settings.gd")
 const SaveSystem = preload("res://src/core/save_system.gd")
 const Campaign = preload("res://src/core/campaign.gd")
 const DinoBuilder = preload("res://src/visual/dino_builder.gd")
+const Portrait = preload("res://src/visual/portrait.gd")
 const Vfx = preload("res://src/visual/vfx.gd")
 
 signal toast(text: String, kind: String)
@@ -222,6 +223,10 @@ func apply_settings() -> void:
 	var shadow_sizes := [0, 1024, 2048, 4096]
 	RenderingServer.directional_shadow_atlas_set_size(maxi(512, shadow_sizes[int(v.shadows)]), true)
 	DinoBuilder.outlines_enabled = bool(v.outlines)
+	var hd := DinoBuilder.hd_from_args(bool(v.hd_dinos))
+	if hd != DinoBuilder.use_hd:
+		DinoBuilder.use_hd = hd
+		Portrait.forget_species()
 	if not bool(v.vibration):
 		stop_rumble()
 	Vfx.quality = (0.6 if int(v.shadows) <= 1 else 1.0) * (0.5 if bool(v.reduced_effects) else 1.0)
