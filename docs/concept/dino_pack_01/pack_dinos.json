@@ -1,0 +1,160 @@
+{
+  "version": 1,
+  "rules": {
+    "super_effective": 1.5,
+    "resisted": 0.67,
+    "element_bond": 1.2,
+    "energy_max": 100,
+    "energy_per_turn": 20,
+    "notes": "Rift Energy fills by energy_per_turn each turn and by 10 when hit. A Rift Surge costs the full bar. Element Bond applies when a dino uses a move of its own element."
+  },
+  "elements": {
+    "fire":      { "color": "#ff5a2c", "strong_vs": "grass",     "weak_to": "water",     "triad": "primal", "flavor": "Fire scorches Grass." },
+    "grass":     { "color": "#3fbf5a", "strong_vs": "water",     "weak_to": "fire",      "triad": "primal", "flavor": "Grass drinks Water." },
+    "water":     { "color": "#2f8cff", "strong_vs": "fire",      "weak_to": "grass",     "triad": "primal", "flavor": "Water douses Fire." },
+    "earth":     { "color": "#c08a3e", "strong_vs": "lightning", "weak_to": "wind",      "triad": "storm",  "flavor": "Earth grounds Lightning." },
+    "lightning": { "color": "#ffd21f", "strong_vs": "wind",      "weak_to": "earth",     "triad": "storm",  "flavor": "Lightning tears through Wind." },
+    "wind":      { "color": "#5fd6d0", "strong_vs": "earth",     "weak_to": "lightning", "triad": "storm",  "flavor": "Wind erodes Earth." },
+    "neutral":   { "color": "#9a93a8", "strong_vs": null,        "weak_to": null,        "triad": null,     "flavor": "Neutral moves hit everything for normal damage." }
+  },
+  "dinos": [
+    {
+      "id": "scorchcrest",
+      "number": "PR-001",
+      "name": "Scorchcrest",
+      "element": "fire",
+      "species": "Dilophosaurus",
+      "role": "Striker",
+      "height_m": 2.4,
+      "length_m": 7.0,
+      "weight_kg": 420,
+      "lore": "Its twin crests ignite when it locks onto a rival. Hot-headed, loyal, and always the first one into a fight.",
+      "sprite": "res://assets/dinos/scorchcrest.png",
+      "palette": { "main": "#e8432f", "accent": "#ffcf3a", "belly": "#ffe1b5" },
+      "stats": { "hp": 82, "atk": 100, "def": 64, "spd": 92, "rift": 62 },
+      "passive": { "name": "Kindling", "desc": "The first hit Scorchcrest lands each battle always inflicts Burn." },
+      "moves": [
+        { "name": "Ember Snap",  "element": "fire",    "power": 40, "energy": 10, "accuracy": 100, "priority": 1, "effect": "Strikes first." },
+        { "name": "Crest Flare", "element": "fire",    "power": 70, "energy": 25, "accuracy": 95,  "priority": 0, "effect": "30% chance to Burn." },
+        { "name": "Tail Lash",   "element": "neutral", "power": 50, "energy": 15, "accuracy": 100, "priority": 0, "effect": "" },
+        { "name": "Heat Haze",   "element": "fire",    "power": 0,  "energy": 20, "accuracy": 100, "priority": 0, "effect": "Raises own SPD by 1 stage. Next Fire move can't miss." }
+      ],
+      "rift_surge": { "name": "Inferno Crown", "element": "fire", "power": 130, "effect": "Burns the target and ignores its DEF boosts." }
+    },
+    {
+      "id": "tidecleaver",
+      "number": "PR-002",
+      "name": "Tidecleaver",
+      "element": "water",
+      "species": "Baryonyx",
+      "role": "Bruiser",
+      "height_m": 2.8,
+      "length_m": 9.0,
+      "weight_kg": 1700,
+      "lore": "Hunts along rift-flooded rivers, hooking prey with a thumb claw sharp enough to split a wave.",
+      "sprite": "res://assets/dinos/tidecleaver.png",
+      "palette": { "main": "#2f7fe0", "accent": "#7fe7ff", "belly": "#dff3ff" },
+      "stats": { "hp": 96, "atk": 92, "def": 78, "spd": 66, "rift": 68 },
+      "passive": { "name": "Riverborn", "desc": "Heals 6% of max HP at the end of each turn on Water terrain or in rain." },
+      "moves": [
+        { "name": "Hook Claw",     "element": "neutral", "power": 55, "energy": 15, "accuracy": 100, "priority": 0, "effect": "High critical-hit rate." },
+        { "name": "Riptide Bite",  "element": "water",   "power": 70, "energy": 25, "accuracy": 95,  "priority": 0, "effect": "Heals 25% of the damage dealt." },
+        { "name": "Torrent Spray", "element": "water",   "power": 50, "energy": 20, "accuracy": 100, "priority": 0, "effect": "Lowers target SPD by 1 stage." },
+        { "name": "Undertow",      "element": "water",   "power": 0,  "energy": 20, "accuracy": 100, "priority": 0, "effect": "Halves damage taken next turn." }
+      ],
+      "rift_surge": { "name": "Maelstrom Cleave", "element": "water", "power": 125, "effect": "Wipes all of the target's stat boosts before hitting." }
+    },
+    {
+      "id": "voltdome",
+      "number": "PR-003",
+      "name": "Voltdome",
+      "element": "lightning",
+      "species": "Pachycephalosaurus",
+      "role": "Speedster",
+      "height_m": 1.8,
+      "length_m": 4.5,
+      "weight_kg": 450,
+      "lore": "Builds static by stamping its feet, then discharges it all through one thunderous headbutt. Never sits still.",
+      "sprite": "res://assets/dinos/voltdome.png",
+      "palette": { "main": "#ffc21a", "accent": "#5a3cff", "belly": "#fff1c2" },
+      "stats": { "hp": 74, "atk": 94, "def": 70, "spd": 104, "rift": 58 },
+      "passive": { "name": "Static Build", "desc": "Gains 1 Charge whenever it moves first. At 3 Charges its next hit deals 1.5x damage." },
+      "moves": [
+        { "name": "Arc Hop",    "element": "lightning", "power": 40, "energy": 10, "accuracy": 100, "priority": 1, "effect": "Strikes first." },
+        { "name": "Static Ram", "element": "lightning", "power": 70, "energy": 25, "accuracy": 95,  "priority": 0, "effect": "30% chance to Paralyze." },
+        { "name": "Dome Crash", "element": "neutral",   "power": 85, "energy": 30, "accuracy": 90,  "priority": 0, "effect": "User takes 20% of the damage as recoil." },
+        { "name": "Charge Up",  "element": "lightning", "power": 0,  "energy": 15, "accuracy": 100, "priority": 0, "effect": "Gain 2 Charges." }
+      ],
+      "rift_surge": { "name": "Thunderhead Breaker", "element": "lightning", "power": 135, "effect": "Paralyzes the target. User takes 15% recoil." }
+    },
+    {
+      "id": "bouldermaul",
+      "number": "PR-004",
+      "name": "Bouldermaul",
+      "element": "earth",
+      "species": "Ankylosaurus",
+      "role": "Tank",
+      "height_m": 1.7,
+      "length_m": 7.0,
+      "weight_kg": 6000,
+      "lore": "A walking fortress with a tail club of fused bedrock. Slow to anger, impossible to move once it decides to stay.",
+      "sprite": "res://assets/dinos/bouldermaul.png",
+      "palette": { "main": "#b9874a", "accent": "#7a6a5c", "belly": "#f2dcb0" },
+      "stats": { "hp": 110, "atk": 76, "def": 116, "spd": 40, "rift": 58 },
+      "passive": { "name": "Bedrock Hide", "desc": "The first super-effective hit it takes each battle deals normal damage." },
+      "moves": [
+        { "name": "Club Swing",  "element": "earth",   "power": 70, "energy": 25, "accuracy": 95,  "priority": 0, "effect": "" },
+        { "name": "Quake Stomp", "element": "earth",   "power": 55, "energy": 20, "accuracy": 100, "priority": 0, "effect": "Lowers target SPD by 1 stage." },
+        { "name": "Rubble Toss", "element": "earth",   "power": 45, "energy": 15, "accuracy": 100, "priority": 0, "effect": "Double power if the user was hit last turn." },
+        { "name": "Shell Up",    "element": "neutral", "power": 0,  "energy": 20, "accuracy": 100, "priority": 0, "effect": "Raises own DEF by 2 stages." }
+      ],
+      "rift_surge": { "name": "Tectonic Hammer", "element": "earth", "power": 130, "effect": "Uses the user's DEF instead of ATK to calculate damage." }
+    },
+    {
+      "id": "fernback",
+      "number": "PR-005",
+      "name": "Fernback",
+      "element": "grass",
+      "species": "Stegosaurus",
+      "role": "Support",
+      "height_m": 4.0,
+      "length_m": 9.0,
+      "weight_kg": 5000,
+      "lore": "Its back plates are living leaves that soak up rift light. Gentle until something threatens its herd.",
+      "sprite": "res://assets/dinos/fernback.png",
+      "palette": { "main": "#4fae4a", "accent": "#a8e05a", "belly": "#eaf5c8" },
+      "stats": { "hp": 104, "atk": 72, "def": 90, "spd": 54, "rift": 80 },
+      "passive": { "name": "Regrowth", "desc": "Heals 6% of max HP at the end of each turn." },
+      "moves": [
+        { "name": "Thagomizer Swipe", "element": "neutral", "power": 60, "energy": 20, "accuracy": 95,  "priority": 0, "effect": "Lowers target ATK by 1 stage." },
+        { "name": "Thorn Volley",     "element": "grass",   "power": 20, "energy": 20, "accuracy": 100, "priority": 0, "effect": "Hits 3 times." },
+        { "name": "Rootdraw",         "element": "grass",   "power": 50, "energy": 20, "accuracy": 100, "priority": 0, "effect": "Heals 50% of the damage dealt." },
+        { "name": "Spore Cloud",      "element": "grass",   "power": 0,  "energy": 25, "accuracy": 75,  "priority": 0, "effect": "Puts the target to Sleep for 1-2 turns." }
+      ],
+      "rift_surge": { "name": "Verdant Bloom", "element": "grass", "power": 110, "effect": "Heals the user 30% of max HP and cures its status." }
+    },
+    {
+      "id": "galewing",
+      "number": "PR-006",
+      "name": "Galewing",
+      "element": "wind",
+      "species": "Microraptor (rift-grown)",
+      "role": "Evader",
+      "height_m": 1.2,
+      "length_m": 2.4,
+      "weight_kg": 40,
+      "lore": "Rift energy grew this four-winged glider far past its ancestors' size. Rides updrafts and dives faster than a storm front.",
+      "sprite": "res://assets/dinos/galewing.png",
+      "palette": { "main": "#3b4fb8", "accent": "#5fe0d6", "belly": "#e4f7ff" },
+      "stats": { "hp": 70, "atk": 86, "def": 60, "spd": 118, "rift": 66 },
+      "passive": { "name": "Tailwind", "desc": "15% chance to dodge any incoming attack." },
+      "moves": [
+        { "name": "Feather Dart", "element": "wind",    "power": 40, "energy": 10, "accuracy": 100, "priority": 1, "effect": "Strikes first." },
+        { "name": "Gust Slash",   "element": "wind",    "power": 65, "energy": 20, "accuracy": 100, "priority": 0, "effect": "" },
+        { "name": "Sickle Kick",  "element": "neutral", "power": 60, "energy": 20, "accuracy": 95,  "priority": 0, "effect": "High critical-hit rate." },
+        { "name": "Updraft",      "element": "wind",    "power": 0,  "energy": 20, "accuracy": 100, "priority": 0, "effect": "Raises own SPD and evasion by 1 stage." }
+      ],
+      "rift_surge": { "name": "Cyclone Dive", "element": "wind", "power": 125, "effect": "Never misses and always strikes first." }
+    }
+  ]
+}

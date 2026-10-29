@@ -32,7 +32,7 @@ The existing generator is the authoritative editable source. Do not hand-edit ge
 
 ## Blender HD remakes (experimental)
 
-`tools/blender/remake_dino.py` turns a forged model into a lighter, UV-mapped, textured one. The forged GLB stays the shape and weight source, so a remake follows the same species data and can be regenerated at any time. All 14 species have a remake. They are off by default while they are evaluated side by side with the forged models.
+`tools/blender/remake_dino.py` turns a forged model into a lighter, UV-mapped, textured one. The forged GLB stays the shape and weight source, so a remake follows the same species data and can be regenerated at any time. All 20 species have a remake. They are off by default while they are evaluated side by side with the forged models.
 
 ```bash
 # Blender 5.2.3 (brew install --cask blender); 15-40 s and up to about 3 GB RAM per species
@@ -89,3 +89,18 @@ The head is fused into the main SDF skin and follows the same head/jaw bones. Ri
 ## Collection viewport profiling
 
 The M2 Forward Mobile tour measured 44 FPS on Collection before the live turntable change. The preview now refreshes its off-screen viewport at 30 Hz while the menu remains at the normal frame rate; its displayed dimensions and 2× MSAA remain unchanged. Follow-up tours measured 45 and 44 FPS, so there is no demonstrated overall FPS gain. The lower refresh rate halves turntable render requests by configuration, but Collection remains a measured performance bottleneck requiring deeper profiling (especially the world continuing to render beneath the modal). No iPhone measurements are available.
+
+## Dino Pack 01 features
+
+The six species from the supplied concept sheets (`docs/concept/dino_pack_01/`) use existing body plans, with opt-in features added for their designs. Species without these features forge byte-identically to before.
+
+| Feature | Plan | Used by | What it adds |
+|---|---|---|---|
+| `flame_crest: n` | theropod | Scorchcrest | n flame-shaped blades along the skull, orange to yellow (`accent2` to `spike_tip`), faintly glowing |
+| `back_spikes: n`, `thumb_claw: length` | spinosaur | Tidecleaver | a dorsal spike row in place of the sail (`sail: false`), and one oversized hooked claw per hand |
+| `dome_bolts: n` | pachy | Voltdome | a dome in the body colour with n glowing zigzag marks in `accent` |
+| `crystals: n` | ankylo | Bouldermaul | n glowing hexagonal crystals (`glow` colour) rising from the shell |
+| `plate_shape: "leaf"`, `flowers: n` | stego | Fernback | leaf-shaped plates with a midrib, and n five-petal flowers (`accent2`), one behind the eye |
+| `wings: true` | raptor | Galewing | four-winged glider: a raised fan of nine flight feathers per arm, and feathers on each shin |
+
+The sketches are 2D side views in a chibi style, so the 3D models are interpretations: proportions follow the existing body plans, not the sketches' oversized heads and stubby legs. The sketches' VFX (sparkles, water splashes, the tail-club's glowing crack) are not modelled.

@@ -219,6 +219,7 @@ def theropod(c, F):
             [V(0.025 * sx, -0.02, -0.1), V(-0.02 * sx, -0.03, -0.09)], [0.075, 0.055, 0.045], "spine", claw=0.06)
     c.spine = [H(0, 1.76, -1.62), H(0, 1.86, -1.04), npts[2], npts[1], npts[0], V(0, 1.2, -0.36), V(0, 1.14, 0.22)] + tpts
     _brow_horns(c, F, H)
+    _flame_crest(c, F, H, hs)
     _back_spikes(c, F, list(np.linspace(-0.82, 1.6, int(F.get("back_spikes", 0)))), npts, tpts)
     c.meta.update({"mouth": [0, float(H(0, 1.69, 0)[1]), snout_tip], "height": float(H(0, 2.05, 0)[1]), "length": 2.48 - snout_tip})
 
@@ -230,6 +231,24 @@ def _brow_horns(c, F, H):
         base = V(0.12 * side, 1.99, -0.99)
         tip = V(0.21 * side, 2.2, -0.84)
         c.horn(base, tip, 0.055, "head", c.pal["horn"], c.pal["accent"], bend=V(0.02 * side, 0.03, 0.05), flat=0.8)
+
+
+def _flame_crest(c, F, H, hs):
+    """A crown of flame-shaped blades along the top of the skull, thin from
+    side to side, tallest in the middle, glowing at the tips."""
+    n = int(F.get("flame_crest", 0))
+    if n <= 0:
+        return
+    col0 = c.pal.get("accent2", c.pal["accent"])
+    col1 = c.pal.get("spike_tip", c.pal["horn"])
+    for i, t in enumerate(np.linspace(0.0, 1.0, n)):
+        z = -1.12 + 0.3 * t
+        x = 0.03 * (1 if i % 2 else -1) * (0.0 if n == 1 else 1.0)
+        base = surface(c, H(x, 1.8, z), V(0, 1, 0.15), 0.8)
+        h = (0.24 + 0.24 * np.sin(np.pi * (0.15 + 0.7 * t))) * hs
+        c.horn(base - V(0, 0.03, 0), base + V(x * 0.8, h, h * (0.25 + 0.3 * t)), 0.1 * hs, "head", col0, col1,
+               bend=V(0, 0.0, -h * 0.22), flat=0.28, flat_axis=(1, 0, 0), segs=8, sides=10, emit=0.22,
+               profile=lambda u: np.sin(np.pi * min(0.25 + u * 0.8, 1.0)) ** 0.7)
 
 
 def _back_spikes(c, F, zs, npts, tpts):
@@ -406,6 +425,12 @@ def spinosaur(c, F):
         c.add(Ellipsoid((a + b) / 2 + V(0, 0.08, 0), V(0.035, h, np.linalg.norm(b - a) * 0.62), bn, k=0.05, sigma=0.04), "tail")
     if F.get("sail", True):
         c.add(Ellipsoid(V(0, 1.42, -0.08), V(0.04, 0.68, 0.8), "spine", k=0.07, sigma=0.12, mat="sail"), "body")
+    if int(F.get("back_spikes", 0)) > 0:
+        n = int(F["back_spikes"])
+        _dorsal(c, [npts[1], npts[0], V(0, 1.12, -0.42), V(0, 1.06, 0.3), tpts[1], tpts[3], tpts[5]],
+                ["neck0", "spine", "spine", "hips", "tail1", "tail3", "tail5"], np.linspace(0.04, 0.92, n),
+                [0.075 * (1.15 - 0.6 * abs(t - 0.3)) for t in np.linspace(0, 1, n)],
+                c.pal["accent"], c.pal.get("spike_tip", c.pal["horn"]), height=2.2, lean=1.1)
     for side in (1, -1):
         sx = side
         leg(c, side, V(0.23 * sx, 0.92, 0.28), V(0.27 * sx, 0.55, 0.08), V(0.27 * sx, 0.2, 0.3), V(0.27 * sx, 0.055, 0.15),
@@ -413,6 +438,12 @@ def spinosaur(c, F):
             [0.17, 0.115, 0.07, 0.058], "hips", thigh_bulk=(V(0.26 * sx, 0.78, 0.2), V(0.17, 0.28, 0.27), -16), claw=0.06)
         arm(c, side, V(0.22 * sx, 0.98, -0.66), V(0.3 * sx, 0.78, -0.72), V(0.3 * sx, 0.66, -0.92),
             [V(0.03 * sx, -0.03, -0.11), V(-0.02 * sx, -0.04, -0.1), V(0.0, -0.05, -0.12)], [0.085, 0.065, 0.05], "spine", claw=0.1)
+        thumb = float(F.get("thumb_claw", 0.0))
+        if thumb > 0:
+            # one oversized hooked claw on the inside of each hand
+            w = V(0.3 * sx, 0.66, -0.92)
+            c.horn(w + V(-0.03 * sx, 0.02, -0.02), w + V(-0.05 * sx, -thumb * 0.35, -thumb), 0.045, "hand" + ("_L" if side > 0 else "_R"),
+                   c.pal["claw"], c.pal["claw"] * 0.85 + 0.15, bend=V(0, thumb * 0.45, -thumb * 0.1), flat=0.55)
     c.spine = [H(0, 1.6, tz), H(0, 1.7, -1.25), npts[2], npts[1], npts[0], V(0, 1.12, -0.42), V(0, 1.06, 0.3)] + tpts
     c.meta.update({"mouth": [0, float(H(0, 1.58, 0)[1]), tip], "height": 2.1, "length": 2.64 - tip})
 
@@ -470,7 +501,24 @@ def raptor(c, F):
                bend=V(0, 0.07, -0.03), flat=0.55)
         arm(c, side, V(0.15 * sx, 0.98, -0.42), V(0.21 * sx, 0.82, -0.4), V(0.21 * sx, 0.7, -0.57),
             [V(0.02 * sx, -0.02, -0.1), V(-0.01 * sx, -0.03, -0.1), V(0.0, -0.04, -0.09)], [0.055, 0.042, 0.032], "spine", claw=0.06)
-        if F.get("feathers", True):
+        if F.get("wings", False):
+            # a raised fan of long flight feathers, back-horizontal to upright
+            elbow, wrist = V(0.21 * sx, 0.82, -0.4), V(0.21 * sx, 0.7, -0.57)
+            nf = 9
+            for j in range(nf):
+                t = j / (nf - 1)
+                b = elbow + (wrist - elbow) * (0.15 + 0.85 * t)
+                a = np.radians(20 + 70 * (1 - t))
+                L = 0.5 + 0.32 * np.sin(np.pi * (0.2 + 0.7 * t))
+                c.horn(b + V(0.03 * sx, 0.01, 0.0), b + V(0.08 * sx, np.sin(a) * L, np.cos(a) * L), 0.065,
+                       "hand" + s if t > 0.6 else "forearm" + s, fc0, fc1, bend=V(0, -0.03, 0.04), flat=0.22, flat_axis=(1, 0, 0),
+                       profile=lambda u: np.sin(np.pi * min(0.15 + u * 0.85, 1.0)) ** 0.6)
+            knee, ankle = V(0.18 * sx, 0.52, -0.08), V(0.17 * sx, 0.2, 0.2)
+            for j in range(4):
+                b = knee + (ankle - knee) * (0.15 + 0.22 * j)
+                c.horn(b + V(0.04 * sx, 0, 0.02), b + V(0.07 * sx, -0.06, 0.2 + 0.03 * j), 0.04, "shin" + s, fc0, fc1,
+                       flat=0.25, flat_axis=(1, 0, 0), profile=lambda u: np.sin(np.pi * min(0.15 + u * 0.85, 1.0)) ** 0.6)
+        elif F.get("feathers", True):
             for j in range(4):
                 t = j / 3.0
                 b = V(0.21 * sx, 0.82, -0.4) + (V(0.21 * sx, 0.7, -0.57) - V(0.21 * sx, 0.82, -0.4)) * t
@@ -517,15 +565,34 @@ def stego(c, F):
     n = int(F.get("plates", 7))
     path = [npts[1], npts[0], V(0, 1.15, -0.4), V(0, 1.3, 0.25), tpts[1], tpts[2], tpts[3]]
     bones = ["neck0", "spine", "spine", "hips", "tail1", "tail2", "tail3"]
+    leaf = F.get("plate_shape", "plate") == "leaf"
+    flowers = int(F.get("flowers", 0))
+    flower_spots = []
     for j, ((p, bone), t) in enumerate(zip(_along(path, bones, np.linspace(0.06, 0.9, n)), np.linspace(0, 1, n))):
         size = 0.16 + 0.17 * np.sin(np.pi * np.clip(t * 1.1, 0, 1))
         for sx in (-1, 1):
             if (j % 2 == 0) == (sx > 0):
                 continue
             top = surface(c, p + V(sx * 0.07, 0, 0), V(sx * 0.18, 1, 0), 2.0)
-            c.horn(top - V(0, 0.04, 0), top + V(sx * 0.07, size * 1.5, 0.04), size * 0.62, bone, c.pal["accent"], c.pal.get("spike_tip", c.pal["horn"]),
-                   bend=V(0, 0.0, size * 0.25), flat=0.16, flat_axis=(1, 0, 0), segs=6, sides=12,
-                   profile=lambda t: np.sin(np.pi * min(0.18 + t * 0.95, 1.0)) ** 0.8)
+            if leaf:
+                # a leaf: pointed at both ends, widest at the middle, with a
+                # darker midrib from stem to tip
+                tip = top + V(sx * 0.1, size * 1.65, 0.08)
+                c.horn(top - V(0, 0.04, 0), tip, size * 0.7, bone, c.pal["accent"], c.pal.get("spike_tip", c.pal["horn"]),
+                       bend=V(0, 0.0, size * 0.3), flat=0.12, flat_axis=(1, 0, 0), segs=8, sides=12,
+                       profile=lambda u: np.sin(np.pi * min(0.06 + u * 0.94, 1.0)) ** 0.62)
+                c.horn(top - V(0, 0.02, 0), tip - (tip - top) * 0.12, size * 0.06, bone, c.pal["accent"] * 0.6, c.pal["accent"] * 0.7,
+                       bend=V(0, 0.0, size * 0.3), flat=0.9, segs=6, sides=6)
+                flower_spots.append((top + V(sx * 0.03, 0.01, size * 0.35), bone))
+            else:
+                c.horn(top - V(0, 0.04, 0), top + V(sx * 0.07, size * 1.5, 0.04), size * 0.62, bone, c.pal["accent"], c.pal.get("spike_tip", c.pal["horn"]),
+                       bend=V(0, 0.0, size * 0.25), flat=0.16, flat_axis=(1, 0, 0), segs=6, sides=12,
+                       profile=lambda t: np.sin(np.pi * min(0.18 + t * 0.95, 1.0)) ** 0.8)
+    if flowers > 0:
+        spots = flower_spots[1::max(1, len(flower_spots) // flowers)][:flowers - 1] if flower_spots else []
+        spots.append((H(0.07, 0.9, -1.3), "head"))  # one tucked behind the eye
+        for q, bone in spots:
+            _flower(c, q, 0.065 * (1.0 if bone != "head" else hs * 0.75), bone)
     for side in (1, -1):
         sx = side
         leg(c, side, V(0.27 * sx, 1.0, 0.4), V(0.3 * sx, 0.6, 0.32), V(0.3 * sx, 0.2, 0.42), V(0.3 * sx, 0.05, 0.3),
@@ -536,6 +603,14 @@ def stego(c, F):
             [0.15, 0.11, 0.09, 0.085], "spine", claw=0.025, toe_r=0.05, prefix="f")
     c.spine = [H(0, 0.72, -1.64), H(0, 0.8, -1.37), npts[2], npts[1], npts[0], V(0, 1.02, -0.4), V(0, 1.15, 0.35)] + tpts
     c.meta.update({"mouth": [0, float(H(0, 0.69, 0)[1]), tip], "height": 2.0, "length": 2.4 - tip})
+
+
+def _flower(c, q, r, bone):
+    """Five petals round a small centre."""
+    for a in np.linspace(0, 2 * np.pi, 6)[:-1]:
+        d = V(np.cos(a), np.sin(a) * 0.6, np.sin(a) * 0.8) * r
+        c.add(Ellipsoid(q + d, V(r * 0.62, r * 0.62, r * 0.62), bone, k=0.004, sigma=0.008, mat="accent2"), "head")
+    c.add(Ellipsoid(q + V(0.0, r * 0.15, 0), V(r * 0.45, r * 0.45, r * 0.45), bone, k=0.004, sigma=0.008, mat="horn"), "head")
 
 
 # ---------------------------------------------------------------- ankylo
@@ -596,6 +671,15 @@ def ankylo(c, F):
         leg(c, side, V(0.36 * sx, 0.62, -0.62), V(0.4 * sx, 0.37, -0.62), V(0.4 * sx, 0.14, -0.6), V(0.4 * sx, 0.04, -0.68),
             [V(0.0, -0.01, -0.08), V(0.05 * sx, -0.01, -0.07)],
             [0.15, 0.12, 0.095, 0.09], "spine", claw=0.025, toe_r=0.048, prefix="f")
+    n = int(F.get("crystals", 0))
+    for i, z in enumerate(np.linspace(-0.62, 0.62, n)):
+        # hexagonal prisms with a pointed tip, leaning out from the shell
+        x = 0.16 * (1 if i % 2 else -1) * (0.4 if i in (0, n - 1) else 1.0)
+        base = surface(c, V(x, 0.75, z), V(x * 1.4, 1, 0), 1.5)
+        up = norm(V(x * 1.6, 1, -0.05 * z))
+        h = 0.28 + 0.14 * np.sin(np.pi * (i + 0.5) / n)
+        c.horn(base - up * 0.06, base + up * h, 0.075, "spine" if z < 0 else "hips", c.pal["glow"] * 0.85, c.pal["glow"] * 0.6 + 0.4,
+               flat=1.0, segs=5, sides=6, emit=0.35, profile=lambda u: 1.0 if u < 0.7 else max(0.0, (1.0 - u) / 0.3))
     c.spine = [H(0, 0.66, -1.4), H(0, 0.77, -1.14), npts[1], npts[0], V(0, 0.8, -0.35), V(0, 0.82, 0.35)] + tpts
     c.meta.update({"mouth": [0, float(H(0, 0.63, 0)[1]), tip], "height": 1.35, "length": 2.56 - tip})
 
@@ -679,7 +763,19 @@ def pachy(c, F):
     tip = _herbivore_head(c, H, hs, (0, 1.52, -0.86), (0.125, 0.115, 0.14), ((0, 1.5, -0.9), (0, 1.43, -1.06)), (0.085, 0.05),
                           ((0, 1.41, -0.86), (0, 1.4, -1.03)), (0.062, 0.04), (0, 1.425, -0.86), (0.43, 0.415), half_width=0.15)
     dc = H(0, 1.62, -0.8)
-    c.add(Ellipsoid(dc, V(0.155, 0.15, 0.17) * hs, "head", k=0.05 * hs, sigma=0.03, mat="dome"), "head")
+    bolts = int(F.get("dome_bolts", 0))
+    c.add(Ellipsoid(dc, V(0.155, 0.15, 0.17) * hs, "head", k=0.05 * hs, sigma=0.03, mat="plain" if bolts else "dome"), "head")
+    for b in range(bolts):
+        # zigzag lightning marks running up over the dome
+        sx = (1 if b % 2 else -1) * (0.35 + 0.25 * (b // 2))
+        pts = []
+        for j, (u, w) in enumerate(((0.15, 0.0), (0.42, 0.22), (0.62, -0.12), (0.9, 0.12))):
+            a = np.radians(-30 + 100 * u)
+            d = V(sx * 0.6 + w * 0.5, np.sin(a), np.cos(a) * -0.5)
+            pts.append(surface(c, dc, d, 0.6) - norm(d) * 0.006)
+        for q0, q1 in zip(pts[:-1], pts[1:]):
+            c.horn(q0, q1, 0.016 * hs, "head", c.pal["accent"], c.pal["accent"], flat=0.45, flat_axis=norm(q0 + q1 - 2 * dc),
+                   segs=2, sides=6, emit=1.0, profile=lambda u: 1.0)
     for a in np.linspace(0, 2 * np.pi, 11)[:-1]:
         d = V(np.cos(a) * 0.15, -0.05, np.sin(a) * 0.16) * hs
         if np.sin(a) < -0.6:
