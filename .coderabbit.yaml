@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: en-US
+
+tone_instructions: >-
+  Prioritize correctness, security, regressions, error handling, performance, and
+  missing tests. Report only actionable issues introduced by the change; avoid
+  style-only or duplicate comments. Explain impact and a concrete fix.
+
+reviews:
+  profile: assertive
+  high_level_summary: true
+  high_level_summary_in_walkthrough: true
+  in_progress_fortune: false
+  poem: false
+  sequence_diagrams: false
+  auto_review:
+    enabled: true
+    drafts: false
+    auto_incremental_review: true
+  path_instructions:
+    - path: "src/**/*.gd"
+      instructions: |
+        Review Godot 4 GDScript behavior, scene/resource references, signal and
+        lifecycle handling, state transitions, and mobile rendering/runtime cost.
+        Prioritize correctness and regressions over formatting preferences.
+    - path: "tests/**"
+      instructions: |
+        Check that changed behavior has meaningful edge-case and regression
+        coverage. Do not recommend weakening assertions or validation.
+    - path: "tools/forge/**/*.py"
+      instructions: |
+        Check deterministic asset generation, geometry/data bounds, file output
+        safety, and compatibility with the checked-in Godot assets. Ignore
+        subjective formatting preferences.
