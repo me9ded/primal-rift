@@ -57,6 +57,8 @@ var using_pad := false
 ## don't count as mouse use, so tapping never flips this off.
 var using_touch := false
 var last_pad := 0
+var _rumble_end_ms := 0  # wall clock: hit-stop and slow motion scale delta
+var _rumble_pad := -1
 
 
 func _ready() -> void:
@@ -116,6 +118,8 @@ func _on_joy_connection_changed(device: int, connected: bool) -> void:
 		notify("Controller connected: " + Input.get_joy_name(device), "info")
 	else:
 		notify("Controller disconnected", "warn")
+		if device == _rumble_pad:
+			stop_rumble()
 		if using_pad and Input.get_connected_joypads().is_empty():
 			using_pad = false
 			input_device_changed.emit(false)
@@ -132,12 +136,33 @@ func rumble(weak: float, strong: float, duration: float) -> void:
 		return
 	if not using_pad:
 		return
+	if _rumble_pad >= 0 and _rumble_pad != last_pad:
+		Input.stop_joy_vibration(_rumble_pad)
 	Input.start_joy_vibration(last_pad, clampf(weak, 0.0, 1.0), clampf(strong, 0.0, 1.0), duration)
+	_rumble_pad = last_pad
+	_rumble_end_ms = Time.get_ticks_msec() + int(duration * 1000.0)
+
+
+## Stops any controller rumble now. Rumble is also stopped explicitly when
+## its time is up: some platforms' drivers do not honour the duration given
+## to start_joy_vibration and keep the motors running.
+func stop_rumble() -> void:
+	if _rumble_pad >= 0:
+		Input.stop_joy_vibration(_rumble_pad)
+	_rumble_pad = -1
 
 
 func _process(delta: float) -> void:
 	if not get_tree().paused:
 		profile.play_time += delta
+	if _rumble_pad >= 0 and (Time.get_ticks_msec() >= _rumble_end_ms or get_tree().paused):
+		stop_rumble()
+
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_FOCUS_OUT,
+			NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_EXIT_TREE]:
+		stop_rumble()
 
 
 func _register_input() -> void:
@@ -197,6 +222,8 @@ func apply_settings() -> void:
 	var shadow_sizes := [0, 1024, 2048, 4096]
 	RenderingServer.directional_shadow_atlas_set_size(maxi(512, shadow_sizes[int(v.shadows)]), true)
 	DinoBuilder.outlines_enabled = bool(v.outlines)
+	if not bool(v.vibration):
+		stop_rumble()
 	Vfx.quality = (0.6 if int(v.shadows) <= 1 else 1.0) * (0.5 if bool(v.reduced_effects) else 1.0)
 	Vfx.reduced = bool(v.reduced_effects)
 	for action in PAD_AXES:

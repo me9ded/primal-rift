@@ -117,6 +117,22 @@ func _run() -> void:
 	game.using_pad = false
 	await _button(JOY_BUTTON_A)
 	check(game.using_pad, "pressing a pad button switches prompts to the controller")
+	# Rumble is stopped explicitly when its time is up (some drivers ignore
+	# the duration), by real time even while hit-stop slows the game.
+	var vib = game.settings.values.get("vibration", true)
+	game.settings.values["vibration"] = true
+	game.rumble(0.3, 0.3, 0.2)
+	check(game._rumble_pad >= 0, "rumble starts on the controller")
+	await _wait(0.4)
+	check(game._rumble_pad == -1, "rumble is stopped when its time is up")
+	game.rumble(0.3, 0.3, 5.0)
+	game.settings.values["vibration"] = false
+	game.apply_settings()
+	check(game._rumble_pad == -1, "turning vibration off stops rumble at once")
+	game.rumble(0.3, 0.3, 5.0)
+	check(game._rumble_pad == -1, "no rumble while vibration is off")
+	game.settings.values["vibration"] = vib
+	game.apply_settings()
 	await _wait(1.5)
 	check(main.in_game, "A on the title menu starts a new game")
 	# Intro dialogue with A
