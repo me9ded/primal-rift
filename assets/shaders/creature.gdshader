@@ -20,6 +20,12 @@ uniform float saturation = 1.08;
 uniform float shadow_receive = 1.0;
 uniform bool use_vertex_color = true;
 uniform vec4 albedo : source_color = vec4(1.0);
+// Textured models (tools/blender/remake_dino.py): albedo rgb with the glow
+// mask in alpha, plus a tangent-space normal map. Off for forged models.
+uniform bool use_textures = false;
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform float normal_depth = 1.0;
 
 varying vec4 vcol;
 
@@ -32,12 +38,17 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 base = use_vertex_color ? to_linear(vcol.rgb) : albedo.rgb;
+	vec4 tex = use_textures ? texture(albedo_tex, UV) : vec4(0.0);
+	vec3 base = use_textures ? tex.rgb : (use_vertex_color ? to_linear(vcol.rgb) : albedo.rgb);
 	float l = dot(base, vec3(0.299, 0.587, 0.114));
 	base = max(mix(vec3(l), base, saturation), vec3(0.0));
 	ALBEDO = mix(base, flash_color.rgb, flash * 0.16);
 	float pulse = 0.82 + 0.18 * sin(TIME * 3.4);
-	float mask = use_vertex_color ? vcol.a : 0.0;
+	float mask = use_textures ? tex.a : (use_vertex_color ? vcol.a : 0.0);
+	if (use_textures) {
+		NORMAL_MAP = texture(normal_tex, UV).rgb;
+		NORMAL_MAP_DEPTH = normal_depth;
+	}
 	EMISSION = glow_color.rgb * mask * glow_strength * pulse + flash_color.rgb * flash * 0.02;
 }
 

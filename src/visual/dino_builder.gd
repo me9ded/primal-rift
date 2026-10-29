@@ -10,13 +10,27 @@ const CREATURE := preload("res://assets/shaders/creature.gdshader")
 const OUTLINE := preload("res://assets/shaders/creature_outline.gdshader")
 const EYE := preload("res://assets/shaders/eye.gdshader")
 const MODEL_DIR := "res://assets/models/dinos/"
+## Textured remakes made in Blender (tools/blender/remake_dino.py): the same
+## skeleton, a lighter mesh, an albedo (glow mask in alpha) and a normal map.
+const HD_DIR := "res://assets/models/dinos_hd/"
 
 static var outlines_enabled := true
+## Use an HD remake where one exists. Off while they are being evaluated;
+## the --hd-dinos command-line argument turns it on.
+static var use_hd := "--hd-dinos" in OS.get_cmdline_user_args()
 static var _scenes: Dictionary = {}
 
 
 static func model_path(species_id: String) -> String:
+	if use_hd and has_hd(species_id):
+		return HD_DIR + species_id + ".glb"
 	return MODEL_DIR + species_id + ".glb"
+
+
+static func has_hd(species_id: String) -> bool:
+	return ResourceLoader.exists(HD_DIR + species_id + ".glb") \
+		and ResourceLoader.exists(HD_DIR + species_id + "_albedo.png") \
+		and ResourceLoader.exists(HD_DIR + species_id + "_normal.png")
 
 
 static func has_model(species_id: String) -> bool:
@@ -57,6 +71,11 @@ static func build(species_id: String) -> Node3D:
 
 	var skin := ShaderMaterial.new()
 	skin.shader = CREATURE
+	if path.begins_with(HD_DIR):
+		skin.set_shader_parameter("use_textures", true)
+		skin.set_shader_parameter("albedo_tex", load(HD_DIR + species_id + "_albedo.png"))
+		skin.set_shader_parameter("normal_tex", load(HD_DIR + species_id + "_normal.png"))
+		skin.set_shader_parameter("normal_depth", 0.7)
 	if features.get("glow", false):
 		skin.set_shader_parameter("glow_strength", 2.4)
 		skin.set_shader_parameter("glow_color", Color.from_string(colors.get("glow", colors.get("accent", "#ff8a2a")), Color.ORANGE))
