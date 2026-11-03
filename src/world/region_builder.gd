@@ -111,7 +111,7 @@ func build_hub() -> void:
 				t.basis = Basis.looking_at(Vector3(-pos.x, 0, -pos.z).normalized(), Vector3.UP)
 				w.add_child(t)
 				w.obstacles.append([Vector2(pos.x, pos.z), 0.7])
-				label3d(String(o.label), pos + Vector3(0, 2.4, 0), 40)
+				label3d(String(o.label), pos + Vector3(0, 2.4, 0), 40).set_meta("fade_far", true)
 				w.add_interactable(o.id, pos, "E  Use Team Terminal", 0.0, func(): Game.main.open_screen("team"))
 			"gate":
 				_build_gate(pos, o)
@@ -164,7 +164,7 @@ func _build_hub_legacy() -> void:
 				_solid_box(pos + Vector3(0, 0.8, 0), Vector3(1.2, 1.6, 0.7), Color("3a4258"))
 				var scr := _solid_box(pos + Vector3(0, 1.4, -0.36), Vector3(1.0, 0.6, 0.04), Color("6fd0ff"), 0.0, false)
 				scr.material_override = EnvKit.toon(Color("6fd0ff"), 1.5)
-				label3d(String(o.label), pos + Vector3(0, 2.6, 0), 40)
+				label3d(String(o.label), pos + Vector3(0, 2.6, 0), 40).set_meta("fade_far", true)
 				w.add_interactable(o.id, pos, "E  Use Team Terminal", 0.0, func(): Game.main.open_screen("team"))
 			"gate":
 				_build_gate(pos, o)
