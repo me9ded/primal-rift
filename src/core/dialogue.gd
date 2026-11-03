@@ -61,7 +61,23 @@ static func marker_for(npc_id: String, profile) -> String:
 
 
 ## Battle config for a trainer, ready for the battle scene.
-static func trainer_battle_config(trainer_id: String) -> Dictionary:
+static func trainer_battle_config(trainer_id: String, profile = null) -> Dictionary:
 	var t := DataDB.trainer(trainer_id)
 	return {"kind": "trainer", "trainer_id": trainer_id, "personality": t.get("personality", "tactical"),
-		"region": t.get("region", "verdant_basin"), "enemy_team": t.get("team", []), "enemy_name": t.get("name", trainer_id)}
+		"region": t.get("region", "verdant_basin"), "enemy_team": trainer_team(trainer_id, profile), "enemy_name": t.get("name", trainer_id)}
+
+
+## The trainer's team. A trainer with "starter_teams" fields a different team
+## when the player's starter is of a listed element, so an early rival
+## doesn't hard-counter some starters.
+static func trainer_team(trainer_id: String, profile = null) -> Array:
+	var t := DataDB.trainer(trainer_id)
+	var by_element: Dictionary = t.get("starter_teams", {})
+	if profile != null and not by_element.is_empty():
+		for inst in profile.roster:
+			if inst.origin == "starter":
+				var el: String = inst.species().get("element", "")
+				if by_element.has(el):
+					return by_element[el]
+				break
+	return t.get("team", [])

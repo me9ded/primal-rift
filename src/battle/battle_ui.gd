@@ -37,6 +37,8 @@ var banner_sub: Label
 var log_box: VBoxContainer
 var log_panel: PanelContainer
 var reads_box: HBoxContainer
+var reads_panel: PanelContainer
+var _panels_tween: Tween
 var round_label: Label
 var round_pill: PanelContainer
 var run_button: Button
@@ -297,7 +299,9 @@ func set_statuses(side: String, c) -> void:
 		var def := DataDB.status_def(s.id)
 		var buff: bool = def.get("kind", "debuff") == "buff"
 		var chip := UI.chip("%s %d" % [def.get("name", s.id), int(s.turns)], UI.GOOD if buff else UI.BAD, 11)
-		chip.tooltip_text = String(def.get("description", ""))
+		var turns := int(s.turns)
+		chip.tooltip_text = "%s\n%d round%s left." % [DataDB.status_description(s.id), turns, "" if turns == 1 else "s"]
+		chip.mouse_filter = Control.MOUSE_FILTER_STOP
 		box.add_child(chip)
 
 
@@ -624,16 +628,18 @@ func show_hand(options: Array, wild: bool) -> void:
 		b.focus_neighbor_left = _cards[(i - 1 + _cards.size()) % _cards.size()].get_path()
 		b.focus_neighbor_right = _cards[(i + 1) % _cards.size()].get_path()
 	hand_wrap.visible = true
+	show_side_panels(true)
 	run_button.visible = wild
 	_refresh_prompts(wild)
 	prompt_row.visible = true
-	info_label.text = "Choose an attack card. Power beats Technique, Technique beats Speed, Speed beats Power."
+	info_label.text = "Choose an attack card. Brace blocks most damage, but Guard Break moves smash through it."
 	if first_usable:
 		first_usable.grab_focus.call_deferred()
 
 
 func hide_hand() -> void:
 	hand_wrap.visible = false
+	show_side_panels(false)
 	run_button.visible = false
 	prompt_row.visible = false
 	for b in _cards:
@@ -875,6 +881,9 @@ func _build_side_panels() -> void:
 	log_panel = lp
 	log_box = UI.vbox(2)
 	log_box.custom_minimum_size = Vector2(290, 0)
+	# Both side panels only show while a card is being chosen: during
+	# playback the banner already says what the newest log line says, and
+	# the dinosaurs get the whole arena.
 	lp.add_child(log_box)
 	# Opponent reads (left, middle): what the foe revealed recently.
 	var rp := PanelContainer.new()
@@ -882,14 +891,15 @@ func _build_side_panels() -> void:
 	rp.position = Vector2(16, 182)
 	rp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(rp)
+	rp.visible = false
+	reads_panel = rp
 	var rv := UI.vbox(4)
 	rp.add_child(rv)
 	rv.add_child(UI.label("FOE'S RECENT PICKS", 12, UI.AMBER, true))
 	reads_box = UI.hbox(4)
 	rv.add_child(reads_box)
 	reads_box.add_child(UI.label("none yet", 13, UI.MUTED))
-	var tri := UI.label("Power ▶ Technique\nTechnique ▶ Speed\nSpeed ▶ Power\nBrace blocks · Guard Break smashes it", 12, UI.MUTED)
-	rv.add_child(tri)
+	rv.add_child(UI.label("Power ▶ Technique ▶ Speed ▶ Power", 12, UI.MUTED))
 	run_button = UI.button("RUN", func(): run_requested.emit(), 110)
 	run_button.anchor_left = 1.0
 	run_button.anchor_right = 1.0
@@ -920,13 +930,31 @@ func _build_side_panels() -> void:
 func add_log(text: String) -> void:
 	if text == "":
 		return
-	log_panel.visible = true
 	var l := UI.wrap(UI.label(text, 13, UI.TEXT))
 	log_box.add_child(l)
-	while log_box.get_child_count() > 7:
+	while log_box.get_child_count() > 5:
 		var old := log_box.get_child(0)
 		log_box.remove_child(old)
 		old.queue_free()
+
+
+## Fades the log and the foe's-picks panel in for card selection and out
+## for playback.
+func show_side_panels(on: bool) -> void:
+	if _panels_tween:
+		_panels_tween.kill()
+	var panels: Array = [reads_panel]
+	if log_box.get_child_count() > 0:
+		panels.append(log_panel)
+	if not on:
+		for p in [reads_panel, log_panel]:
+			p.visible = false
+		return
+	_panels_tween = create_tween().set_parallel()
+	for p in panels:
+		p.visible = true
+		p.modulate.a = 0.0
+		_panels_tween.tween_property(p, "modulate:a", 1.0, 0.2)
 
 
 func set_reads(categories: Array) -> void:
