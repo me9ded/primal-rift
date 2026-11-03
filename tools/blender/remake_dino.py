@@ -526,6 +526,14 @@ def main(species):
     sm.use_volume_preserve = True
     apply_modifiers(base)
 
+    finish(species, doc, bones, eye, colors, base, head_joints)
+
+
+def finish(species, doc, bones, eye, colors, base, head_joints):
+    """Everything after the base shape: decimated low mesh, sculpted bake
+    source, baked maps and the GLB. `base` needs one vertex group per joint
+    ("j<index>") and the "forged" point colour; tools/blender/model_dino.py
+    passes a Blender-modelled base instead of the forged skin."""
     low = make_low(base, head_joints)
 
     # Bake source: the game mesh itself, subdivided and sculpted, so the
@@ -608,7 +616,7 @@ def main(species):
     parts = [part] + ([eye] if eye else [])
     out = os.path.join(OUT_DIR, species + ".glb")
     GlbWriter().write(out, bones, parts, name=doc["nodes"][doc["scenes"][0]["nodes"][0]]["name"])
-    log("wrote %s: %d verts, %d tris (source %d tris)" % (out, len(part["positions"]), len(part["indices"]), len(skin["indices"])))
+    log("wrote %s: %d verts, %d tris (base %d tris)" % (out, len(part["positions"]), len(part["indices"]), len(base.data.polygons)))
 
 
 if __name__ == "__main__":
