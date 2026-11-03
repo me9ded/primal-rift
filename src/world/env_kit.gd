@@ -7,23 +7,23 @@ extends RefCounted
 const THEMES := {
 	"station": {
 		"sky_top": Color("4a78b8"), "sky_horizon": Color("bcd6ea"), "ground_horizon": Color("6f8a6a"),
-		"sun": Color("fff1d8"), "sun_energy": 1.12, "sun_rot": Vector3(-52, -38, 0), "ambient": Color("a8b8d0"), "ambient_energy": 0.47,
-		"ground_a": Color("63b548"), "ground_b": Color("398741"), "path": Color("b99d70"), "fog": Color("b7d2df"), "fog_density": 0.0028,
+		"sun": Color("fff1d8"), "sun_energy": 1.2, "sun_rot": Vector3(-52, -38, 0), "ambient": Color("a8b8d0"), "ambient_energy": 0.38,
+		"ground_a": Color("5aa64a"), "ground_b": Color("2f7340"), "path": Color("b08f63"), "fog": Color("b7d2df"), "fog_density": 0.0045,
 		"trees": 0.6, "rocks": 0.4, "crystals": 0.0, "tree_leaf": Color("4f8f3a"), "tree_trunk": Color("6a4a32"), "rock": Color("8a8a84"),
 		"anime_sky": true, "sky_zenith": Color("3474d8"), "sky_bright": Color("c6e8fb"), "forged": true,
 	},
 	"basin": {
 		"sky_top": Color("3f7ec4"), "sky_horizon": Color("cfe6e6"), "ground_horizon": Color("5c7a46"),
-		"sun": Color("fff3d6"), "sun_energy": 1.16, "sun_rot": Vector3(-48, -30, 0), "ambient": Color("a8c0b8"), "ambient_energy": 0.46,
-		"ground_a": Color("63b548"), "ground_b": Color("398741"), "path": Color("b99d70"), "fog": Color("b7d2df"), "fog_density": 0.0028,
+		"sun": Color("fff3d6"), "sun_energy": 1.24, "sun_rot": Vector3(-48, -30, 0), "ambient": Color("a8c0b8"), "ambient_energy": 0.37,
+		"ground_a": Color("5aa64a"), "ground_b": Color("2f7340"), "path": Color("b08f63"), "fog": Color("b7d2df"), "fog_density": 0.0058,
 		"trees": 1.0, "rocks": 0.5, "crystals": 0.2, "tree_leaf": Color("3f8a34"), "tree_trunk": Color("5f422c"), "rock": Color("8c8c7a"),
 		"water": [Color("5cc6d8"), Color("2a74a8")],
 		"anime_sky": true, "sky_zenith": Color("2f6fd6"), "sky_bright": Color("bfe6fb"), "forged": true,
 	},
 	"mesa": {
 		"sky_top": Color("4e86c6"), "sky_horizon": Color("e8c49a"), "ground_horizon": Color("a86a42"),
-		"sun": Color("ffe2b8"), "sun_energy": 1.04, "sun_rot": Vector3(-40, -60, 0), "ambient": Color("c0a08a"), "ambient_energy": 0.36,
-		"ground_a": Color("ae6139"), "ground_b": Color("82442b"), "path": Color("b88e64"), "fog": Color("e2c49e"), "fog_density": 0.0035,
+		"sun": Color("ffe2b8"), "sun_energy": 1.04, "sun_rot": Vector3(-40, -60, 0), "ambient": Color("c0a08a"), "ambient_energy": 0.31,
+		"ground_a": Color("ae6139"), "ground_b": Color("82442b"), "path": Color("b88e64"), "fog": Color("e2c49e"), "fog_density": 0.0058,
 		"trees": 0.15, "rocks": 1.4, "crystals": 0.35, "tree_leaf": Color("8a9a4a"), "tree_trunk": Color("6a4a32"), "rock": Color("b86a44"),
 		"anime_sky": true, "sky_zenith": Color("2f78d8"), "sky_bright": Color("f8dcae"), "forged": true, "prefix": "mesa_",
 		"flora": 0.45, "crystal": Color("ffcf4a"), "surface": 1,
@@ -33,8 +33,8 @@ const THEMES := {
 	},
 	"caldera": {
 		"sky_top": Color("2a1830"), "sky_horizon": Color("c4583a"), "ground_horizon": Color("3a2420"),
-		"sun": Color("ffb080"), "sun_energy": 0.94, "sun_rot": Vector3(-35, -20, 0), "ambient": Color("a06a6a"), "ambient_energy": 0.5,
-		"ground_a": Color("3e3434"), "ground_b": Color("4a3a36"), "path": Color("6a4a3e"), "fog": Color("6a3a32"), "fog_density": 0.008,
+		"sun": Color("ffb080"), "sun_energy": 0.94, "sun_rot": Vector3(-35, -20, 0), "ambient": Color("a06a6a"), "ambient_energy": 0.42,
+		"ground_a": Color("3e3434"), "ground_b": Color("4a3a36"), "path": Color("6a4a3e"), "fog": Color("6a3a32"), "fog_density": 0.011,
 		"trees": 0.1, "rocks": 1.2, "crystals": 0.6, "tree_leaf": Color("5a4a3a"), "tree_trunk": Color("2a2020"), "rock": Color("2e2a2c"),
 		"lava": [Color("ffb02e"), Color("d8340e")],
 		"anime_sky": true, "sky_zenith": Color("2a1642"), "sky_bright": Color("ff7a3a"), "forged": true, "prefix": "caldera_",
@@ -95,12 +95,15 @@ static func make_environment(parent: Node, theme_id: String, game = null) -> Dir
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 0.93
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.06
-	env.adjustment_saturation = 0.96
+	env.adjustment_contrast = 1.1
+	env.adjustment_saturation = 0.98
 	env.fog_enabled = true
 	env.fog_light_color = th.fog
 	env.fog_density = th.fog_density
 	env.fog_sky_affect = 0.15
+	# Distant fog takes on the sky's colour, so far hills and trees recede
+	# into the horizon instead of greying out.
+	env.fog_aerial_perspective = 0.4
 	env.glow_enabled = true
 	env.glow_intensity = 0.55
 	env.glow_bloom = 0.0

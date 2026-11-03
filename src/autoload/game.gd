@@ -219,7 +219,8 @@ func apply_settings() -> void:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if v.vsync else DisplayServer.VSYNC_DISABLED)
 	var vp := get_viewport()
 	vp.scaling_3d_scale = float(v.render_scale)
-	vp.msaa_3d = Viewport.MSAA_2X if int(v.shadows) >= 2 else Viewport.MSAA_DISABLED
+	# Medium and high quality smooth 3D edges with 4x MSAA; low keeps it off.
+	vp.msaa_3d = Viewport.MSAA_4X if int(v.shadows) >= 2 else Viewport.MSAA_DISABLED
 	var shadow_sizes := [0, 1024, 2048, 4096]
 	RenderingServer.directional_shadow_atlas_set_size(maxi(512, shadow_sizes[int(v.shadows)]), true)
 	DinoBuilder.outlines_enabled = bool(v.outlines)
@@ -246,6 +247,13 @@ func configure_sun(sun: DirectionalLight3D) -> void:
 	sun.shadow_enabled = q > 0
 	sun.directional_shadow_max_distance = [0.0, 30.0, 45.0, 70.0][q]
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if q <= 1 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	# A wider filter on medium/high hides shadow-map stair steps along the
+	# cel shadow edge; low keeps the cheaper default.
+	sun.shadow_blur = 1.0 if q <= 1 else 1.5
+	# The default first split only reaches ~4.5 m, short of the follow camera
+	# distance, so the player, companion and nearby props fell into the
+	# coarse far split. Give the near split the first third of the range.
+	sun.directional_shadow_split_1 = 0.3
 
 
 func configure_environment(env: Environment) -> void:

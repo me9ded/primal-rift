@@ -51,6 +51,10 @@ func _ready() -> void:
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_label.modulate = DataDB.element_color(DataDB.get_species(species_id).get("element", "")).lightened(0.35)
 	_label.position.y = rig.height + 0.9
+	# Fade far-off name tags so a herd across the map doesn't clutter the view.
+	_label.visibility_range_end = 30.0
+	_label.visibility_range_end_margin = 8.0
+	_label.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	add_child(_label)
 	_pick_target()
 

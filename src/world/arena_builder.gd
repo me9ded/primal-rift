@@ -10,7 +10,7 @@ const FLOOR := preload("res://assets/shaders/arena_floor.gdshader")
 const RADIUS := 8.6
 const SETS := {
 	"basin": {
-		"stone_a": Color("c2ae8a"), "stone_b": Color("a28f6f"), "grout": Color("4a4436"), "moss": Color("4f9a36"),
+		"stone_a": Color("b09b78"), "stone_b": Color("8f7c5e"), "grout": Color("4a4436"), "moss": Color("4f9a36"),
 		"rune": Color("7fe6ff"), "cliff_arc": [200.0, 340.0], "water": Vector3(-17, 0.05, -6),
 	},
 	"mesa": {
@@ -24,7 +24,7 @@ const SETS := {
 		"extras": [["caldera_basalt", 9, 11.0, 24.0, 2.6, 0.8, 1.4], ["caldera_vent", 3, 12.0, 20.0, 4.0, 0.85, 1.1]],
 	},
 	"station": {
-		"stone_a": Color("ddd5c0"), "stone_b": Color("c6bca3"), "grout": Color("6b6555"), "moss": Color("5aa83c"),
+		"stone_a": Color("cbc2ab"), "stone_b": Color("aea58b"), "grout": Color("6b6555"), "moss": Color("5aa83c"),
 		"rune": Color("c58cff"), "cliff_arc": [200.0, 340.0],
 	},
 }

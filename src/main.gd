@@ -114,7 +114,29 @@ func _fade(to: float, dur: float) -> void:
 	await tw.finished
 
 
+## At most this many toasts are on screen; the rest wait their turn so a
+## burst (quest complete + new quest + saved) doesn't wall off the view.
+const TOAST_VISIBLE := 2
+const TOAST_QUEUE_MAX := 6
+var _toast_queue: Array = []
+
+
 func _on_toast(text: String, kind: String) -> void:
+	if toast_box.get_child_count() >= TOAST_VISIBLE:
+		_toast_queue.append([text, kind])
+		while _toast_queue.size() > TOAST_QUEUE_MAX:
+			_toast_queue.pop_front()
+		return
+	_show_toast(text, kind)
+
+
+func _next_toast() -> void:
+	if not _toast_queue.is_empty() and toast_box.get_child_count() < TOAST_VISIBLE:
+		var t: Array = _toast_queue.pop_front()
+		_show_toast(t[0], t[1])
+
+
+func _show_toast(text: String, kind: String) -> void:
 	var col := {"save": UI.GOOD, "error": UI.BAD, "warn": UI.AMBER, "quest": UI.AMBER, "reward": Color("8ff0ff")}.get(kind, UI.TEXT) as Color
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", UI.slanted(Color(UI.PANEL, 0.95), col, 0.22, 5, 22, 6))
@@ -123,16 +145,17 @@ func _on_toast(text: String, kind: String) -> void:
 	p.add_child(l)
 	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	toast_box.add_child(p)
-	while toast_box.get_child_count() > 4:
-		var old := toast_box.get_child(0)
-		toast_box.remove_child(old)
-		old.queue_free()
 	p.modulate.a = 0.0
 	var tw := p.create_tween()
 	tw.tween_property(p, "modulate:a", 1.0, 0.2)
-	tw.tween_interval(3.2 if kind != "error" else 6.0)
-	tw.tween_property(p, "modulate:a", 0.0, 0.5)
-	tw.tween_callback(p.queue_free)
+	# Shorter holds while others are waiting, so the queue drains quickly.
+	var hold := 6.0 if kind == "error" else (2.2 if not _toast_queue.is_empty() else 3.2)
+	tw.tween_interval(hold)
+	tw.tween_property(p, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(func():
+		toast_box.remove_child(p)
+		p.queue_free()
+		_next_toast())
 
 
 # ------------------------------------------------------------------- menu

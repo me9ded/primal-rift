@@ -92,10 +92,14 @@ void fragment() {
 	vec3 shade = color_b.rgb;
 	vec3 base = color_a.rgb;
 	vec3 sun = mix(color_a.rgb, vec3(0.94, 0.78, 0.42), 0.16);
-	vec3 c = mix(shade, base, smoothstep(0.32, 0.5, n));
+	vec3 c = mix(shade, base, smoothstep(0.36, 0.54, n));
 	c = mix(c, sun, smoothstep(0.6, 0.74, n) * 0.72);
 	float m = noise(p * 0.45);
 	c *= 0.93 + 0.1 * m;
+	// Very broad value swells (tens of metres) so open ground reads as
+	// rolling meadow / plain rather than one flat colour.
+	float swell = fbm_n(p * 0.011 + 31.0, 2);
+	c *= mix(0.8, 1.06, smoothstep(0.28, 0.66, swell));
 
 	if (surface == 1) {
 		// dry earth: sandy drifts between hard baked patches split by

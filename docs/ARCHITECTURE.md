@@ -85,7 +85,7 @@ On load, `SaveSystem.read_save()` tries the main file and then the backup, runni
 
 ## Performance choices (8 GB Apple Silicon target)
 
-- Mobile renderer (Metal), MSAA 2×, 2048 directional shadow atlas, fog instead of long draw distances.
+- Mobile renderer (Metal), MSAA 4× on medium/high quality (off on low), 2048 directional shadow atlas, fog instead of long draw distances.
 - Props are MultiMesh batches, so one region is a handful of draw calls. Dinosaur meshes are cached and shared.
 - CPU particles with small counts, scaled by the graphics setting.
 - Audio is 22 kHz mono WAV, about 10 MB in total.
