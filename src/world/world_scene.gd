@@ -310,7 +310,7 @@ func _talk(npc_id: String) -> void:
 
 func _start_trainer_battle(trainer_id: String) -> void:
 	_busy = true
-	Game.main.start_battle(Dialogue.trainer_battle_config(trainer_id), self)
+	Game.main.start_battle(Dialogue.trainer_battle_config(trainer_id, Game.profile), self)
 
 
 # ---------------------------------------------------------------- player

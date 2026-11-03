@@ -35,6 +35,7 @@ func _build(b: VBoxContainer) -> void:
 	_toggle(col, "Camera shake", "camera_shake")
 	_toggle(col, "Reduced effects (fewer flashes and particles)", "reduced_effects")
 	_choice(col, "Knockout finishers", "finishers", ["Off", "Short", "Full"])
+	_toggle(col, "Heal team after every battle", "heal_after_battle")
 	_section(col, "Touch")
 	_choice(col, "On-screen touch controls", "touch_controls", ["Auto", "Always", "Never"])
 	_section(col, "Controller")

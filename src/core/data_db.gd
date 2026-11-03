@@ -69,6 +69,31 @@ static func status_def(id: String) -> Dictionary:
 	return balance.get("statuses", {}).get(id, {})
 
 
+## Plain-language effect of a status, built from its numbers so it stays
+## true when balance.json is tuned. "" for an unknown status.
+static func status_description(id: String) -> String:
+	var def := status_def(id)
+	if def.is_empty():
+		return ""
+	var bits: Array = []
+	if def.has("dot_pct"):
+		bits.append("Loses %d%% of max HP at the end of each round" % roundi(float(def.dot_pct) * 100.0))
+	if def.has("hot_pct"):
+		bits.append("Recovers %d%% of max HP at the end of each round" % roundi(float(def.hot_pct) * 100.0))
+	var names := {"atk": "ATK", "def": "DEF", "spd": "SPD"}
+	var mods: Dictionary = def.get("mods", {})
+	for k in ["atk", "def", "spd"]:
+		if mods.has(k):
+			var pct := roundi(float(mods[k]) * 100.0)
+			bits.append("%s %s%d%%" % [names[k], "+" if pct > 0 else "", pct])
+	if def.has("energy_regen"):
+		var n := int(def.energy_regen)
+		bits.append("%s%d Energy per round" % ["+" if n > 0 else "", n])
+	if def.has("crit"):
+		bits.append("+%d%% critical hit chance" % roundi(float(def.crit) * 100.0))
+	return "%s: %s." % [def.get("name", id), ", ".join(bits)]
+
+
 static func element_name(id: String) -> String:
 	ensure_loaded()
 	return elements.get("names", {}).get(id, id.capitalize())

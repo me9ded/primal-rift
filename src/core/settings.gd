@@ -27,6 +27,7 @@ const DEFAULTS := {
 	"touch_controls": 0,  # 0 auto (shown while the touchscreen is in use), 1 always, 2 never
 	"finishers": 2,  # knockout finisher cinematics: 0 off, 1 short, 2 full
 	"show_fps": false,  # frame-time overlay, for checking performance on a device
+	"heal_after_battle": false,  # restore full HP after every battle instead of carrying damage over
 }
 
 const RANGES := {

@@ -105,6 +105,7 @@ func _clear_ui() -> void:
 		c.queue_free()
 	menu = null
 	screen = null
+	toast_box.visible = true
 	get_tree().paused = false
 
 
@@ -116,6 +117,9 @@ func _fade(to: float, dur: float) -> void:
 
 func _on_toast(text: String, kind: String) -> void:
 	var col := {"save": UI.GOOD, "error": UI.BAD, "warn": UI.AMBER, "quest": UI.AMBER, "reward": Color("8ff0ff")}.get(kind, UI.TEXT) as Color
+	if screen != null and is_instance_valid(screen) and screen.has_method("show_notice"):
+		screen.show_notice(text, col.lightened(0.15), 3.2 if kind != "error" else 6.0)
+		return
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", UI.slanted(Color(UI.PANEL, 0.95), col, 0.22, 5, 22, 6))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -287,6 +291,8 @@ func travel(region_id: String, from_region: String = "", pos = null) -> void:
 	Game.profile.region = region_id
 	if spawn == null:
 		Game.profile.has_position = false
+	if region_id == "hub":
+		Game.rest_team()
 	await _fade(0.0, 0.45)
 	_transitioning = false
 	if Game.profile.has_flag("starter_revived"):
@@ -373,12 +379,14 @@ func open_screen(screen_name: String) -> void:
 			if world:
 				world.refresh())
 	screen = s
+	toast_box.visible = false  # toasts move into the screen's header while it is open
 	ui_layer.add_child(s)
 	Audio.sfx("ui_confirm", -6.0)
 	if in_game:
 		get_tree().paused = true
 	s.closed.connect(func():
 		screen = null
+		toast_box.visible = true
 		get_tree().paused = false
 		if world and is_instance_valid(world):
 			world.refresh()
@@ -414,6 +422,7 @@ func _on_pause_choice(action: String) -> void:
 			if screen:
 				screen.queue_free()
 				screen = null
+				toast_box.visible = true
 			get_tree().paused = false
 			open_screen(action)
 

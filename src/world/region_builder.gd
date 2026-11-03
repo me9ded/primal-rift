@@ -112,7 +112,7 @@ func build_hub() -> void:
 				w.add_child(t)
 				w.obstacles.append([Vector2(pos.x, pos.z), 0.7])
 				label3d(String(o.label), pos + Vector3(0, 2.4, 0), 40)
-				w.add_interactable(o.id, pos, "E  Use Team Terminal", 0.0, func(): Game.main.open_screen("team"))
+				w.add_interactable(o.id, pos, "E  Use Team Terminal", 0.0, _use_terminal)
 			"gate":
 				_build_gate(pos, o)
 
@@ -165,7 +165,7 @@ func _build_hub_legacy() -> void:
 				var scr := _solid_box(pos + Vector3(0, 1.4, -0.36), Vector3(1.0, 0.6, 0.04), Color("6fd0ff"), 0.0, false)
 				scr.material_override = EnvKit.toon(Color("6fd0ff"), 1.5)
 				label3d(String(o.label), pos + Vector3(0, 2.6, 0), 40)
-				w.add_interactable(o.id, pos, "E  Use Team Terminal", 0.0, func(): Game.main.open_screen("team"))
+				w.add_interactable(o.id, pos, "E  Use Team Terminal", 0.0, _use_terminal)
 			"gate":
 				_build_gate(pos, o)
 
@@ -384,3 +384,9 @@ func _build_site(s: Dictionary) -> void:
 		w.mark_dug(s.id)
 	else:
 		w.add_interactable("site:" + s.id, pos, "Hold E  Dig %sfossil site" % ("rare " if rare else ""), w.DIG_TIME, func(): w.dig(s.id), 2.8)
+
+
+## The Team Terminal also rests the team, so the Station is the place to heal.
+static func _use_terminal() -> void:
+	Game.rest_team()
+	Game.main.open_screen("team")

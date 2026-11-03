@@ -12,6 +12,7 @@ func _filled() -> Profile:
 	var a = p.add_dino("emberfang", 9, "starter")
 	a.xp = 33
 	a.nickname = "Sparky"
+	a.hp = 12
 	p.add_dino("tidecrest", 6, "revival")
 	p.add_dino("tidecrest", 7, "revival")
 	p.fossils.add("voltclaw", 3)
@@ -49,6 +50,8 @@ func test_round_trip() -> void:
 	assert_eq(q.roster[0].nickname, "Sparky")
 	assert_eq(q.roster[0].xp, 33)
 	assert_eq(q.roster[0].level, 9)
+	assert_eq(q.roster[0].current_hp(), 12, "carried HP is saved")
+	assert_false(q.roster[1].is_hurt(), "full HP stays full")
 	assert_eq(q.team, p.team)
 	assert_eq(q.fossils.count("voltclaw"), 3)
 	assert_true(q.has_flag("trainer:kit"))

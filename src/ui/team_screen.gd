@@ -37,6 +37,7 @@ func _build(b: VBoxContainer) -> void:
 	right.add_child(UI.label("ACTIVE TEAM", 15, UI.MUTED, true))
 	_slots_box = UI.vbox(6)
 	right.add_child(_slots_box)
+	right.add_child(UI.wrap(UI.label("Damage carries over between battles. Your team heals at the Station.", 13, UI.MUTED)))
 	var stage := Control.new()
 	stage.custom_minimum_size = Vector2(400, 200)
 	var g := Gradient.new()
@@ -117,6 +118,10 @@ func _roster_row(inst) -> Button:
 	e.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	nv.add_child(e)
 	h.add_child(UI.spacer())
+	if inst.is_hurt():
+		var hp := _hp_label(inst, 14)
+		hp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(hp)
 	var lv := UI.bold("Lv %d" % inst.level, 16, UI.AMBER)
 	lv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(lv)
@@ -143,13 +148,33 @@ func _slot_row(inst, index: int) -> PanelContainer:
 	var medal := UI.medallion(inst.species_id, 44, true, DataDB.element_color(sp.get("element", "")))
 	medal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(medal)
-	var nm := UI.bold("%s  Lv %d" % [inst.display_name(), inst.level], 17)
-	nm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(nm)
-	h.add_child(UI.spacer())
+	var nv := UI.vbox(3)
+	nv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	nv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(nv)
+	nv.add_child(UI.bold("%s  Lv %d" % [inst.display_name(), inst.level], 17))
+	var hp_row := UI.hbox(8)
+	nv.add_child(hp_row)
+	var mx: int = inst.max_hp()
+	var bar := UI.bar(inst.current_hp(), mx, _hp_color(inst), 8)
+	bar.custom_minimum_size.x = 120
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hp_row.add_child(bar)
+	hp_row.add_child(_hp_label(inst, 13))
 	if index > 0:
 		h.add_child(UI.button("Make lead", func(): _make_lead(inst)))
 	return p
+
+
+func _hp_color(inst) -> Color:
+	if inst.is_fainted():
+		return UI.BAD
+	return UI.GOOD if inst.current_hp() * 2 >= inst.max_hp() else UI.AMBER
+
+
+func _hp_label(inst, size: int) -> Label:
+	var text: String = "Fainted" if inst.is_fainted() else "HP %d/%d" % [inst.current_hp(), inst.max_hp()]
+	return UI.label(text, size, _hp_color(inst), true)
 
 
 func _toggle(inst) -> void:

@@ -56,6 +56,7 @@ func _init(p_team: Array = [], e_team: Array = [], p_config: Dictionary = {}) ->
 	config = p_config
 	rng.seed = int(config.get("seed", Time.get_ticks_usec()))
 	ai = EnemyAI.new(config.get("personality", "wild"))
+	p_index = maxi(0, _next_alive(player_team, 0))  # a fainted lead sits out
 
 
 func set_state(s: int) -> void:
@@ -213,6 +214,7 @@ static func build_team_from_instances(instances: Array) -> Array:
 		var c = Combatant.new(inst.species_id, inst.level, inst.uid)
 		if inst.nickname != "":
 			c.display_name = inst.nickname
+		c.hp = mini(inst.current_hp(), c.max_hp)
 		out.append(c)
 	return out
 

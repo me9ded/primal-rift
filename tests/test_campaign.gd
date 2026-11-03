@@ -283,3 +283,56 @@ func test_new_dinosaurs_start_within_the_level_range() -> void:
 	assert_true(r.ok)
 	assert_eq(r.instance.level, Stats.max_level(), "a level override can't exceed the cap")
 	assert_eq(p.add_dino("tidecrest", -4, "test").level, 1)
+
+
+## A finished battle with `result`, where the player's dinosaurs ended on `hps`.
+func _ended(p: Profile, result: String, hps: Array, cfg: Dictionary = {}):
+	var team: Array = p.team_instances()
+	var m = BattleModel.new(BattleModel.build_team_from_instances(team), BattleModel.build_enemy_team([["tidecrest", 3]]), cfg)
+	for i in hps.size():
+		m.player_team[i].hp = hps[i]
+	m.result = result
+	return m
+
+
+func test_hp_carries_over_after_a_win() -> void:
+	var p := _new_game()
+	p.add_dino("mossback", 5, "revival")
+	p.set_team([p.roster[0].uid, p.roster[1].uid])
+	var a = p.roster[0]
+	var b = p.roster[1]
+	var share := float(DataDB.balance.recovery.victory_heal)
+	Campaign.apply_battle_result(p, _ended(p, "victory", [10, 0]), p.team_instances(), make_rng(1))
+	assert_eq(a.current_hp(), 10 + ceili(a.max_hp() * share), "standing dinosaurs recover a share")
+	assert_true(b.is_fainted(), "fainted ones stay down")
+	# The next battle starts from the carried HP, with the fainted lead benched.
+	p.set_team([b.uid, a.uid])
+	var m = BattleModel.new(BattleModel.build_team_from_instances(p.team_instances()), BattleModel.build_enemy_team([["tidecrest", 3]]))
+	assert_eq(m.player().instance_uid, a.uid)
+	assert_eq(m.player().hp, a.current_hp())
+
+
+func test_loss_or_heal_setting_restores_full_hp() -> void:
+	for case in [["defeat", {}], ["draw", {}], ["victory", {"full_heal": true}]]:
+		var p := _new_game()
+		Campaign.apply_battle_result(p, _ended(p, case[0], [0], case[1]), p.team_instances(), make_rng(1))
+		assert_false(p.lead().is_hurt(), case[0])
+
+
+func test_fleeing_keeps_damage_and_the_station_heals() -> void:
+	var p := _new_game()
+	Campaign.record_team_hp(_ended(p, "fled", [7]), p.team_instances())
+	assert_eq(p.lead().current_hp(), 7)
+	assert_true(Campaign.heal_roster(p))
+	assert_eq(p.lead().current_hp(), p.lead().max_hp())
+	assert_false(Campaign.heal_roster(p), "nothing to heal the second time")
+
+
+func test_level_up_keeps_damage_taken() -> void:
+	var d = _new_game().lead()
+	d.set_hp(d.max_hp() - 5)
+	var old_max: int = d.max_hp()
+	d.level += 3
+	assert_true(d.max_hp() > old_max)
+	assert_eq(d.current_hp(), old_max - 5, "the new max HP is added on top of the damage")
+	assert_true(d.is_hurt())
