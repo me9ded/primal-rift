@@ -323,14 +323,6 @@ func notify(text: String, kind: String = "info") -> void:
 		Audio.sfx("quest", -2.0)
 
 
-## Restores the whole roster at the Station. Says so only if anyone was hurt.
-func rest_team() -> void:
-	if Campaign.heal_roster(profile):
-		notify("Your team rested at the Station. HP fully restored.", "info")
-		Audio.sfx("heal", -6.0)
-		profile_changed.emit()
-
-
 ## Announce quests that just completed and their rewards.
 func announce_quests(done: Array) -> void:
 	for qid in done:

@@ -140,37 +140,6 @@ static func _ups_in_team_order(profile, ups: Dictionary) -> Array:
 	return out
 
 
-## Carries the battle's HP back to the team. A loss or draw sends the team
-## home to be patched up (full HP), so the player is never left without a
-## dinosaur that can fight. After a win, every dinosaur still standing gets
-## back a share of its max HP; fainted ones wait for the Station. Config
-## "full_heal" (the "Heal after every battle" setting) restores everyone.
-static func record_team_hp(model, team: Array) -> void:
-	var full: bool = model.result in ["defeat", "draw"] or bool(model.config.get("full_heal", false))
-	var share := float(DataDB.balance.get("recovery", {}).get("victory_heal", 0.0)) if model.result == "victory" else 0.0
-	for inst in team:
-		if full:
-			inst.heal_full()
-			continue
-		for c in model.player_team:
-			if c.instance_uid == inst.uid:
-				var hp: int = c.hp
-				if hp > 0:
-					hp += ceili(c.max_hp * share)
-				inst.set_hp(hp)
-				break
-
-
-## Full HP for the whole roster. Returns true if anyone was hurt.
-static func heal_roster(profile) -> bool:
-	var any := false
-	for inst in profile.roster:
-		if inst.is_hurt():
-			any = true
-		inst.heal_full()
-	return any
-
-
 ## Applies everything a finished battle gives the player. `model` is the
 ## finished BattleModel; `team` the player's DinoInstances that took part.
 ## Applies once per model: calling it again returns the first summary and
@@ -178,7 +147,6 @@ static func heal_roster(profile) -> bool:
 static func apply_battle_result(profile, model, team: Array, rng: RandomNumberGenerator) -> Dictionary:
 	if model.rewards_applied:
 		return model.reward_summary
-	record_team_hp(model, team)
 	var cfg: Dictionary = model.config
 	var kind: String = cfg.get("kind", "wild")
 	var trainer_id: String = cfg.get("trainer_id", "")

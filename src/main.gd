@@ -291,8 +291,6 @@ func travel(region_id: String, from_region: String = "", pos = null) -> void:
 	Game.profile.region = region_id
 	if spawn == null:
 		Game.profile.has_position = false
-	if region_id == "hub":
-		Game.rest_team()
 	await _fade(0.0, 0.45)
 	_transitioning = false
 	if Game.profile.has_flag("starter_revived"):

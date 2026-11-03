@@ -88,15 +88,11 @@ func _start() -> void:
 	enemy_reads.clear()
 	summary = {}
 	_team_instances = Game.profile.team_instances()
-	if _team_instances.all(func(inst): return inst.is_fainted()):
-		for inst in _team_instances:
-			inst.heal_full()  # only reachable by benching every healthy dinosaur
 	var p_team: Array = BattleModel.build_team_from_instances(_team_instances)
 	var e_team: Array = BattleModel.build_enemy_team(config.get("enemy_team", []))
 	var cfg := config.duplicate()
 	if not cfg.has("seed"):
 		cfg["seed"] = Game.rng.randi()
-	cfg["full_heal"] = bool(Game.setting("heal_after_battle"))
 	model = BattleModel.new(p_team, e_team, cfg)
 	ui.hide_results()
 	ui.set_reads(enemy_reads)
@@ -423,8 +419,6 @@ func _on_run() -> void:
 		Audio.sfx("whoosh")
 		ui.banner("GOT AWAY SAFELY", "", UI.TEXT, 0.8)
 		await _wait(1.0)
-		Campaign.record_team_hp(model, _team_instances)
-		Game.save_game(true)
 		_finish({"result": "fled", "action": "continue", "summary": {}})
 
 
@@ -782,7 +776,7 @@ func _end_battle() -> void:
 	if win:
 		lines.append_array(_reward_lines())
 	else:
-		lines.append("Your team was patched up and is back to full HP. Study the foe's patterns, try a different element, then try again.")
+		lines.append("Your team needs a rest. Study the foe's patterns, try a different element, then try again.")
 	var buttons: Array = []
 	if win:
 		buttons.append(["Continue", "continue"])
@@ -808,7 +802,6 @@ func _reward_lines() -> Array:
 		row.add_child(UI.element_chip(DataDB.get_species(inst.species_id).get("element", ""), 11))
 		row.add_child(UI.bold(inst.display_name(), 17))
 		row.add_child(UI.spacer())
-		row.add_child(_hp_status(inst))
 		row.add_child(UI.label("+%d XP" % int(info.get("xp", 0)), 16, UI.MUTED))
 		var lv := UI.bold("Lv %d" % inst.level, 16, UI.AMBER)
 		row.add_child(lv)
@@ -834,16 +827,6 @@ func _reward_lines() -> Array:
 			"mesa_cleared": out.append("The Ember Caldera gate can now be opened at the Station.")
 			"game_complete": out.append("The Caldera rift is sealing...")
 	return out
-
-
-## The HP a dinosaur carries out of the battle, so damage taken here is
-## visible before the next fight.
-func _hp_status(inst) -> Label:
-	if inst.is_fainted():
-		return UI.label("Fainted", 15, UI.BAD)
-	var hp: int = inst.current_hp()
-	var mx: int = inst.max_hp()
-	return UI.label("HP %d/%d" % [hp, mx], 15, UI.GOOD if hp * 2 >= mx else UI.AMBER)
 
 
 func _on_result_action(action: String) -> void:

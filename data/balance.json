@@ -31,9 +31,6 @@
     "bench_xp_share": 0.5,
     "revive_min_level": 5
   },
-  "recovery": {
-    "victory_heal": 0.25
-  },
   "fossils": {
     "fragments_required": { "common": 3, "uncommon": 4, "rare": 5, "legendary": 6 },
     "wild_drop_chance_extra": 0.3
