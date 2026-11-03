@@ -12,6 +12,8 @@ var panel_size := Vector2(980, 600)
 var closable := true
 var body: VBoxContainer
 var _opened_ms := 0
+var _notice: Label
+var _notice_tween: Tween
 
 
 func _ready() -> void:
@@ -30,7 +32,14 @@ func _ready() -> void:
 	var head := UI.hbox(10)
 	v.add_child(head)
 	head.add_child(UI.label(title, 30, UI.AMBER, true))
-	head.add_child(UI.spacer())
+	_notice = UI.label("", 15, UI.TEXT, true, 4)
+	_notice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_notice.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_notice.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_notice.clip_text = true
+	_notice.custom_minimum_size.x = 1  # lets long notices trim instead of widening the panel
+	head.add_child(_notice)
 	if closable:
 		var x := UI.button(_close_text(), close)
 		x.focus_mode = Control.FOCUS_CLICK
@@ -43,6 +52,23 @@ func _ready() -> void:
 	_build(body)
 	UI.fade_in(self, 0.15)
 	_focus_first.call_deferred()
+
+
+## Shows a toast in this screen's header, where it can't cover the panel.
+## The newest message replaces the previous one.
+func show_notice(text: String, color: Color, hold: float = 3.2) -> void:
+	if _notice == null:
+		return
+	_notice.text = text
+	_notice.tooltip_text = text
+	_notice.add_theme_color_override("font_color", color)
+	if _notice_tween:
+		_notice_tween.kill()
+	_notice.modulate.a = 0.0
+	_notice_tween = _notice.create_tween()
+	_notice_tween.tween_property(_notice, "modulate:a", 1.0, 0.15)
+	_notice_tween.tween_interval(hold)
+	_notice_tween.tween_property(_notice, "modulate:a", 0.0, 0.5)
 
 
 func _close_text() -> String:

@@ -249,6 +249,7 @@ func _build_npcs() -> void:
 		h.rotation.y = atan2(-face.x, -face.z)
 		obstacles.append([Vector2(pos.x, pos.z), 0.6])
 		var name := _label3d(String(n.name), pos + Vector3(0, 2.5, 0), 40, UI.TEXT)
+		name.set_meta("fade_far", true)
 		var marker := _label3d("", pos + Vector3(0, 3.2, 0), 72, UI.AMBER)
 		var trainer_id: String = n.get("trainer", "")
 		if trainer_id != "":
@@ -268,20 +269,87 @@ func _build_npcs() -> void:
 
 
 ## World-space signs and name tags shrink to unreadable specks at range;
-## grow them with camera distance (up to 2x) so they stay legible across a
-## region. Quest markers stay above their (scaled) name tag.
+## grow them with camera distance (up to 1.6x) so they stay legible across a
+## region. Quest markers stay above their (scaled) name tag. Name tags and
+## object captions (but not landmark signs or quest markers) fade out with
+## distance so far-off text doesn't pile up over the view. When two labels
+## overlap on screen the farther one fades out (landmark signs win over name
+## tags), and labels behind the top-corner HUD plates fade too.
+const LABEL_FADE_NEAR := 20.0
+const LABEL_FADE_FAR := 32.0
+const LABEL_FADE_STEP := 0.12  # alpha change per frame when a label is hidden/revealed
+## Top-corner HUD plates (region title, objective) in 1280x720 UI units:
+## [left edge from the left side, width, bottom]; the right plate is measured
+## from the right side.
+const HUD_LEFT_PLATE := Vector3(0.0, 405.0, 84.0)
+const HUD_RIGHT_PLATE := Vector3(0.0, 365.0, 84.0)
+
 func _scale_npc_labels() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
 	var from := cam.global_position
+	var vp := get_viewport().get_visible_rect().size
+	var ui_k := vp.y / 720.0
+	var px_per_m := vp.y / (2.0 * tan(deg_to_rad(cam.fov) * 0.5))
+	var hud_left := Rect2(HUD_LEFT_PLATE.x * ui_k, 0.0, HUD_LEFT_PLATE.y * ui_k, HUD_LEFT_PLATE.z * ui_k)
+	var hud_right := Rect2(vp.x - HUD_RIGHT_PLATE.y * ui_k, 0.0, HUD_RIGHT_PLATE.y * ui_k, HUD_RIGHT_PLATE.z * ui_k)
+	var on_screen: Array = []
 	for l in far_labels:
-		if is_instance_valid(l):
-			l.scale = Vector3.ONE * clampf(from.distance_to(l.position) / 12.0, 1.0, 2.0)
+		if not is_instance_valid(l):
+			continue
+		var dist := from.distance_to(l.global_position)
+		l.scale = Vector3.ONE * clampf(dist / 12.0, 1.0, 1.6)
+		var a := 1.0
+		if l.has_meta("fade_far"):
+			a = 1.0 - smoothstep(LABEL_FADE_NEAR, LABEL_FADE_FAR, dist)
+		# Quest markers ("!", "?") are single glyphs and always stay.
+		if a <= 0.01 or l.text.length() <= 1 or cam.is_position_behind(l.global_position):
+			_set_label_alpha(l, a, true)
+			continue
+		var lines: PackedStringArray = l.text.split("\n")
+		var longest := 0
+		for s in lines:
+			longest = maxi(longest, s.length())
+		var h: float = l.font_size * l.pixel_size * l.scale.y * px_per_m / maxf(dist, 0.1)
+		var size := Vector2(longest * 0.75 * h, lines.size() * 1.0 * h)
+		# The estimate is shrunk a little so labels that only graze each other
+		# (or a HUD plate) stay up.
+		size *= 0.85
+		var rect := Rect2(cam.unproject_position(l.global_position) - size * 0.5, size)
+		on_screen.append({"l": l, "r": rect, "d": dist + (0.0 if not l.has_meta("fade_far") else 1000.0), "a": a})
+	# Landmarks first, then nearest first: each label is hidden if it overlaps
+	# one already kept or sits behind a HUD plate.
+	on_screen.sort_custom(func(x, y): return x.d < y.d)
+	var kept: Array = []
+	for e in on_screen:
+		var r: Rect2 = e.r
+		var clear := not (r.intersects(hud_left) or r.intersects(hud_right))
+		if clear:
+			for k in kept:
+				if r.intersects(k):
+					clear = false
+					break
+		if clear:
+			kept.append(r)
+		_set_label_alpha(e.l, e.a if clear else 0.0, false)
 	for id in npc_nodes:
 		var e: Dictionary = npc_nodes[id]
 		var label: Label3D = e.label
 		e.marker.position.y = 2.5 + 0.7 * label.scale.y * (1.5 if "\n" in label.text else 1.0)
+
+
+## Moves a label's visibility towards `target` (times its own base alpha);
+## `instant` skips the easing (distance fades are already gradual).
+func _set_label_alpha(l: Label3D, target: float, instant: bool) -> void:
+	if not l.has_meta("base_alpha"):
+		l.set_meta("base_alpha", l.modulate.a)
+	var cur: float = target if instant else move_toward(float(l.get_meta("vis", target)), target, LABEL_FADE_STEP)
+	l.set_meta("vis", cur)
+	var base: float = l.get_meta("base_alpha")
+	l.modulate.a = base * cur
+	l.outline_modulate.a = cur
+	l.visible = cur > 0.01
 
 
 func _talk(npc_id: String) -> void:
@@ -310,7 +378,7 @@ func _talk(npc_id: String) -> void:
 
 func _start_trainer_battle(trainer_id: String) -> void:
 	_busy = true
-	Game.main.start_battle(Dialogue.trainer_battle_config(trainer_id), self)
+	Game.main.start_battle(Dialogue.trainer_battle_config(trainer_id, Game.profile), self)
 
 
 # ---------------------------------------------------------------- player

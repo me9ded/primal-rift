@@ -107,6 +107,12 @@ func test_campaign_references_valid() -> void:
 		assert_true(t.team.size() >= 1 and t.team.size() <= 3, "%s team size" % tid)
 		for pair in t.team:
 			assert_false(DataDB.get_species(pair[0]).is_empty(), "%s team species %s" % [tid, pair[0]])
+		var alt: Dictionary = t.get("starter_teams", {})
+		for el in alt:
+			assert_true(el in DataDB.elements.order, "%s starter_teams element %s" % [tid, el])
+			assert_true(alt[el].size() >= 1 and alt[el].size() <= 3, "%s %s team size" % [tid, el])
+			for pair in alt[el]:
+				assert_false(DataDB.get_species(pair[0]).is_empty(), "%s %s team species %s" % [tid, el, pair[0]])
 	var bosses := 0
 	for tid in DataDB.campaign.trainers:
 		if DataDB.trainer(tid).get("boss", false):
@@ -167,3 +173,13 @@ func test_amber_relics_are_reachable_and_valid() -> void:
 				assert_true(p.distance_to(b[0]) > b[1], "relic %s is clear of %s" % [r.id, b[0]])
 			for sp in r.get("fragments", {}):
 				assert_false(DataDB.get_species(sp).is_empty(), "relic %s species %s" % [r.id, sp])
+
+
+func test_every_status_has_a_description() -> void:
+	for id in DataDB.balance.statuses:
+		var d := DataDB.status_description(id)
+		assert_true(d.begins_with(DataDB.status_def(id).name + ": "), id)
+		assert_true(d.length() > DataDB.status_def(id).name.length() + 4, "%s describes an effect" % id)
+	assert_eq(DataDB.status_description("burn"), "Burn: Loses 6% of max HP at the end of each round.")
+	assert_eq(DataDB.status_description("nope"), "")
+

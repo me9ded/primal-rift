@@ -883,6 +883,20 @@
           3
         ]
       ],
+      "starter_teams": {
+        "tide": [
+          [
+            "thornfrill",
+            4
+          ]
+        ],
+        "thunder": [
+          [
+            "rimehorn",
+            3
+          ]
+        ]
+      },
       "rewards": {
         "fragments": {
           "voltclaw": 2

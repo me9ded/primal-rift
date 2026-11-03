@@ -68,3 +68,18 @@ func test_trainer_battle_config() -> void:
 		assert_eq(c.kind, "trainer")
 		assert_true(c.enemy_team.size() >= 1, tid)
 		assert_false(DataDB.region(c.region).is_empty(), tid + " region")
+
+
+func test_rival_team_follows_starter_element() -> void:
+	var default_team: Array = DataDB.trainer("kit").team
+	var p := _new_game()  # Flame starter: Kit's usual team
+	assert_eq(Dialogue.trainer_battle_config("kit", p).enemy_team, default_team)
+	assert_eq(Dialogue.trainer_battle_config("kit").enemy_team, default_team, "no profile")
+	for starter in ["rippletooth", "voltdome"]:
+		var q := Profile.new()
+		q.add_dino(starter, 5, "starter")
+		var team: Array = Dialogue.trainer_battle_config("kit", q).enemy_team
+		assert_true(team != default_team, starter)
+		var lead_el: String = DataDB.get_species(String(team[0][0])).get("element", "")
+		var mine: String = DataDB.get_species(starter).get("element", "")
+		assert_false(mine in DataDB.elements.strong_against.get(lead_el, []), "%s should not face a counter" % starter)

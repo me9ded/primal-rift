@@ -19,8 +19,8 @@ var arm: SpringArm3D
 var camera: Camera3D
 var _dragging := false
 var _yaw := 0.0
-var _pitch := -0.42
-var _zoom := 9.0
+var _pitch := -0.32  # lower, closer default framing: more horizon, bigger characters
+var _zoom := 7.6
 var _step_t := 0.0
 
 
@@ -37,7 +37,7 @@ func _ready() -> void:
 	model = Humanoid.create(DataDB.campaign.get("start", {}).get("player_look", {}), "player")
 	add_child(model)
 	yaw_pivot = Node3D.new()
-	yaw_pivot.position.y = 1.5
+	yaw_pivot.position.y = 1.7
 	add_child(yaw_pivot)
 	yaw_pivot.top_level = true
 	pitch_pivot = Node3D.new()
@@ -51,7 +51,7 @@ func _ready() -> void:
 	arm.shape = probe
 	pitch_pivot.add_child(arm)
 	camera = Camera3D.new()
-	camera.fov = 60.0
+	camera.fov = 56.0
 	camera.far = 260.0
 	arm.add_child(camera)
 	camera.current = true
@@ -77,7 +77,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var target := _yaw + wrapf(model.rotation.y - _yaw, -PI, PI)
 		var tw := create_tween()
 		tw.tween_property(self, "_yaw", target, 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		tw.parallel().tween_property(self, "_pitch", -0.35, 0.25)
+		tw.parallel().tween_property(self, "_pitch", -0.32, 0.25)
 		return
 	if event.device == InputEvent.DEVICE_ID_EMULATION:
 		return  # touch: the on-screen controls steer the camera
@@ -146,7 +146,7 @@ func _physics_process(delta: float) -> void:
 			Audio.sfx("step", -16.0, 1.0 + randf() * 0.2)
 	model.walk = clampf(moving / WALK_SPEED, 0.0, 1.4)
 	_apply_camera()
-	yaw_pivot.global_position = global_position + Vector3(0, 1.5, 0)
+	yaw_pivot.global_position = global_position + Vector3(0, 1.7, 0)
 
 
 func facing() -> Vector3:

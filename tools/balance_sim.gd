@@ -7,10 +7,18 @@ const BattleModel = preload("res://src/core/combat/battle_model.gd")
 const EnemyAI = preload("res://src/core/combat/enemy_ai.gd")
 const DataDB = preload("res://src/core/data_db.gd")
 
+## Single-dinosaur scenarios stand for a starter, so they face the trainer's
+## "starter_teams" entry for that element when it has one.
 const SCENARIOS := [
 	["kit", [["emberfang", 6]]],
 	["kit", [["rippletooth", 6]]],
 	["kit", [["mossback", 6]]],
+	["kit", [["scorchcrest", 6]]],
+	["kit", [["tidecleaver", 6]]],
+	["kit", [["fernback", 6]]],
+	["kit", [["voltdome", 6]]],
+	["kit", [["bouldermaul", 6]]],
+	["kit", [["galewing", 6]]],
 	["juno", [["emberfang", 8], ["tidecrest", 7], ["voltclaw", 7]]],
 	["juno", [["rippletooth", 8], ["tidecrest", 7], ["voltclaw", 7]]],
 	["juno", [["mossback", 8], ["tidecrest", 7], ["voltclaw", 7]]],
@@ -30,7 +38,11 @@ func _initialize() -> void:
 		var n := 200
 		for s in n:
 			var p := BattleModel.build_enemy_team(sc[1])
-			var e := BattleModel.build_enemy_team(t.team)
+			var team: Array = t.team
+			var lead_el: String = DataDB.get_species(sc[1][0][0]).get("element", "")
+			if sc[1].size() == 1 and t.get("starter_teams", {}).has(lead_el):
+				team = t.starter_teams[lead_el]  # solo scenarios stand for a starter
+			var e := BattleModel.build_enemy_team(team)
 			var m = BattleModel.new(p, e, {"kind": "trainer", "personality": t.personality, "seed": s})
 			m.begin()
 			m.intro_finished()
