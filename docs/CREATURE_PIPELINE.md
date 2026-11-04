@@ -30,7 +30,7 @@ godot --headless --path . --import
 godot --path . -s res://tools/model_view.gd -- emberfang /tmp/emberfang-review
 ```
 
-The model review renders front three-quarter, side, rear three-quarter, head close-up, bite, roar, walk and hit poses from the actual Godot-loaded model. Inspect all images; a successful Python export or headless resource import alone does not validate shape, weight deformation or framing. `scripts/forge.sh dinos` regenerates the full roster and reimports it. Do not run the all-roster command to review one species.
+The model review renders front three-quarter, side, rear three-quarter, head close-up, bite, roar, walk and hit poses from the actual Godot-loaded model. Both review tools give the same shots on every run: the idle motion starts from a fixed seed, `model_view` turns blinking off and aims the head close-up at the head bone, waits are in seconds, and each capture forces a draw. macOS stops drawing a window it considers hidden, and before that fix later shots could repeat an earlier frame. Inspect all images; a successful Python export or headless resource import alone does not validate shape, weight deformation or framing. `scripts/forge.sh dinos` regenerates the full roster and reimports it. Do not run the all-roster command to review one species.
 
 The existing generator is the authoritative editable source. Do not hand-edit generated GLBs. If a future authored model is justified, keep its `.blend` outside generated output, export runtime `.glb` under `assets/models/dinos/`, match the units/axis/bone contract above (or add a deliberate adapter), then verify the imported asset in battle and Collection before replacing the generated model. There is no authored-model export pipeline validated yet.
 
@@ -97,7 +97,7 @@ Run them one at a time. A build uses up to about 3 GB of RAM, and on an 8 GB mac
 
 The HD models setting (Settings → Graphics → HD models, stored as `hd_dinos`) now covers characters too. `Humanoid.model_path()` returns the `people_hd` model when `DinoBuilder.use_hd` is set and all three files exist, otherwise the forged one. `tests/test_hd_models.gd` checks the characters as it checks the dinosaurs.
 
-Review a character with `godot --path . -s res://tools/people_view.gd -- <out-dir> <id>`. Add `--forged-dinos` for the forged model (the lineup shot then also shows a primitive figure for that argument).
+Review a character with `godot --path . -s res://tools/people_view.gd -- <out-dir> <id>`. Add `--forged-dinos` for the forged model. The shot numbers are fixed, so `02_face.png` is always the face.
 
 ## Emberfang benchmark additions
 

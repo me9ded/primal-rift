@@ -7,6 +7,8 @@ extends SceneTree
 ## disconnect pauses the game. Uses its own save file.
 ## Usage: godot --headless --path . -s res://tests/smoke_pad.gd
 
+const SmokeExit = preload("res://tests/smoke_exit.gd")
+
 const SAVE := "user://smoke_pad_save.json"
 
 var main: Node
@@ -270,7 +272,7 @@ func _finish() -> void:
 	paused = false
 	if failures.is_empty():
 		print("SMOKE PAD: PASS")
-		quit(0)
+		SmokeExit.quit(self, 0)
 	else:
 		print("SMOKE PAD: FAIL (%d)" % failures.size())
-		quit(1)
+		SmokeExit.quit(self, 1)

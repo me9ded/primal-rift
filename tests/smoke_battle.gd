@@ -7,6 +7,8 @@ extends SceneTree
 ## leaves the knocked-out dinosaur down.
 ## Usage: godot --headless --path . -s res://tests/smoke_battle.gd
 
+const SmokeExit = preload("res://tests/smoke_exit.gd")
+
 const Profile = preload("res://src/core/profile.gd")
 
 const CASES := [
@@ -198,8 +200,8 @@ func _report() -> void:
 		_failures.append("no battle ended on a finisher")
 	if _failures.is_empty():
 		print("SMOKE BATTLE: PASS (%d battles, %d finishers)" % [CASES.size(), _finishers_total])
-		quit(0)
+		SmokeExit.quit(self, 0)
 	else:
 		for f in _failures:
 			print("FAIL: ", f)
-		quit(1)
+		SmokeExit.quit(self, 1)

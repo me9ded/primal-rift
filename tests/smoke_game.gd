@@ -4,6 +4,8 @@ extends SceneTree
 ## battle -> save -> fresh load -> continue. Uses its own save file.
 ## Usage: godot --headless --path . -s res://tests/smoke_game.gd
 
+const SmokeExit = preload("res://tests/smoke_exit.gd")
+
 const SAVE := "user://smoke_game_save.json"
 
 const DataDB = preload("res://src/core/data_db.gd")
@@ -304,7 +306,7 @@ func _finish() -> void:
 	Engine.time_scale = 1.0
 	if failures.is_empty():
 		print("SMOKE GAME: PASS")
-		quit(0)
+		SmokeExit.quit(self, 0)
 	else:
 		print("SMOKE GAME: FAIL (%d)" % failures.size())
-		quit(1)
+		SmokeExit.quit(self, 1)

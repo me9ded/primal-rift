@@ -32,6 +32,20 @@ func _ready() -> void:
 		add_child(m)
 
 
+## Stops every player and drops the cached streams. The mixer releases a
+## stopped playback on its next step, so quitting right after this still
+## reports it as leaked: wait a moment first (tests/smoke_exit.gd does).
+func stop_all() -> void:
+	if _music_tween and _music_tween.is_valid():
+		_music_tween.kill()
+	for p in _voices + [_music_a, _music_b]:
+		if p:
+			p.stop()
+			p.stream = null
+	_cache.clear()
+	_current_music = ""
+
+
 func _ensure_bus(bus_name: String) -> void:
 	if AudioServer.get_bus_index(bus_name) >= 0:
 		return

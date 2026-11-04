@@ -11,6 +11,8 @@ extends SceneTree
 ## Needs a window: headless Godot ignores pointer input to the GUI.
 ## Usage: godot --path . --resolution 1280x720 -s res://tests/smoke_touch.gd
 
+const SmokeExit = preload("res://tests/smoke_exit.gd")
+
 const SAVE := "user://smoke_touch_save.json"
 const SafeArea = preload("res://src/ui/safe_area.gd")
 
@@ -307,7 +309,7 @@ func _finish() -> void:
 	paused = false
 	if failures.is_empty():
 		print("SMOKE TOUCH: PASS")
-		quit(0)
+		SmokeExit.quit(self, 0)
 	else:
 		print("SMOKE TOUCH: FAIL (%d)" % failures.size())
-		quit(1)
+		SmokeExit.quit(self, 1)
