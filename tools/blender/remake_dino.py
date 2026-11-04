@@ -56,6 +56,8 @@ HEAD_DEPTH = 0.35         # and their depth
 SMOOTH_ITER = 4           # removes surface-nets stair steps before anything else
 CAGE = 0.012             # bake cage: the sculpted source hugs the low mesh
 VOXEL = 0.005            # remesh size of the sculpted source (scales are 0.042)
+GROOVE_DARK = 0.74       # albedo value in a scale groove
+SCALE_VARY = 0.09        # +- per-scale albedo variation
 
 ACC_TYPES = {5126: np.float32, 5123: np.uint16, 5121: np.uint8, 5125: np.uint32}
 ACC_SIZES = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
@@ -282,25 +284,81 @@ def sculpt_scales(ob, colors, head_joints):
     attr.data.foreach_set("color", np.stack([cav, var * 0.5 + 0.5, np.zeros_like(cav), np.ones_like(cav)], 1).ravel())
 
 
-def make_low(src, head_joints):
+def split_small_islands(ob, max_thin, max_size):
+    """Moves the loose parts of `ob` that are thin (smallest bounding-box
+    side under `max_thin`) and small (diagonal under `max_size`) into a new
+    object, returned (or None). Decimation collapses parts that size into a
+    smear: a character's mouth stroke, eyebrows and glasses rims."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bm.verts.ensure_lookup_table()
+    seen = set()
+    small = []
+    for v in bm.verts:
+        if v.index in seen:
+            continue
+        island, stack = [], [v]
+        seen.add(v.index)
+        while stack:
+            q = stack.pop()
+            island.append(q)
+            for e in q.link_edges:
+                o = e.other_vert(q)
+                if o.index not in seen:
+                    seen.add(o.index)
+                    stack.append(o)
+        co = np.array([q.co for q in island])
+        ext = co.max(0) - co.min(0)
+        if ext.min() < max_thin and np.linalg.norm(ext) < max_size:
+            small.extend(q.index for q in island)
+    bm.free()
+    if not small:
+        return None
+    keep = ob.copy()
+    keep.data = ob.data.copy()
+    keep.name = "keep"
+    bpy.context.scene.collection.objects.link(keep)
+    mark = np.zeros(len(ob.data.vertices), bool)
+    mark[small] = True
+    for target, drop in ((ob, mark), (keep, ~mark)):
+        bm = bmesh.new()
+        bm.from_mesh(target.data)
+        bm.verts.ensure_lookup_table()
+        bmesh.ops.delete(bm, geom=[bm.verts[i] for i in np.nonzero(drop)[0]], context="VERTS")
+        bm.to_mesh(target.data)
+        bm.free()
+    return keep
+
+
+def make_low(src, head_joints, protect_head=True, low_tris=LOW_TRIS, keep_small=None):
     low = src.copy()
     low.data = src.data.copy()
     low.name = "low"
     bpy.context.scene.collection.objects.link(low)
+    keep = split_small_islands(low, *keep_small) if keep_small else None
+    if keep is not None:
+        low_tris = max(1000, low_tris - len(keep.data.polygons))
     tris = len(low.data.polygons)
     # The head (eyes, teeth, horns) keeps more of its detail; the budget
     # comes out of the body and tail instead.
-    protect = low.vertex_groups.new(name="protect")
-    w = group_weight(low, head_joints)
-    for i in np.nonzero(w > 0.0)[0]:
-        protect.add([int(i)], float(w[i]), "REPLACE")
     mod = low.modifiers.new("decimate", "DECIMATE")
-    mod.ratio = min(1.0, LOW_TRIS / tris)
+    mod.ratio = min(1.0, low_tris / tris)
     mod.use_collapse_triangulate = True
-    mod.vertex_group = "protect"
-    mod.invert_vertex_group = True
-    mod.vertex_group_factor = HEAD_KEEP
+    if protect_head:
+        protect = low.vertex_groups.new(name="protect")
+        w = group_weight(low, head_joints)
+        for i in np.nonzero(w > 0.0)[0]:
+            protect.add([int(i)], float(w[i]), "REPLACE")
+        mod.vertex_group = "protect"
+        mod.invert_vertex_group = True
+        mod.vertex_group_factor = HEAD_KEEP
     apply_modifiers(low)
+    if keep is not None:
+        bpy.ops.object.select_all(action="DESELECT")
+        keep.select_set(True)
+        low.select_set(True)
+        bpy.context.view_layer.objects.active = low
+        bpy.ops.object.join()
     log("low: %d tris" % len(low.data.polygons))
     select_only(low)
     bpy.ops.object.mode_set(mode="EDIT")
@@ -353,12 +411,12 @@ def high_material(ob, mode, image=None):
         nt.links.new(cav.outputs["Color"], sep.inputs["Color"])
         # value = mix(0.62, 1.0, cavity) * (1 + (var - 0.5) * 0.18)
         groove = nt.nodes.new("ShaderNodeMapRange")
-        groove.inputs["To Min"].default_value = 0.74
+        groove.inputs["To Min"].default_value = GROOVE_DARK
         groove.inputs["To Max"].default_value = 1.0
         nt.links.new(sep.outputs["Red"], groove.inputs["Value"])
         vary = nt.nodes.new("ShaderNodeMapRange")
-        vary.inputs["To Min"].default_value = 0.91
-        vary.inputs["To Max"].default_value = 1.09
+        vary.inputs["To Min"].default_value = 1.0 - SCALE_VARY
+        vary.inputs["To Max"].default_value = 1.0 + SCALE_VARY
         nt.links.new(sep.outputs["Green"], vary.inputs["Value"])
         mul = nt.nodes.new("ShaderNodeMath")
         mul.operation = "MULTIPLY"
@@ -388,7 +446,8 @@ def bake_self(ob, image, mode):
     log("baked %s (self)" % mode)
 
 
-def bake(high, low, kind, image, high_mode=None, cage=CAGE):
+def bake(high, low, kind, image, high_mode=None, cage=None):
+    cage = CAGE if cage is None else cage
     if high_mode:
         high_material(high, high_mode)
     bake_material(low, image)
@@ -529,12 +588,29 @@ def main(species):
     finish(species, doc, bones, eye, colors, base, head_joints)
 
 
-def finish(species, doc, bones, eye, colors, base, head_joints):
+def finish(species, doc, bones, eye, colors, base, head_joints, style=None):
     """Everything after the base shape: decimated low mesh, sculpted bake
     source, baked maps and the GLB. `base` needs one vertex group per joint
     ("j<index>") and the "forged" point colour; tools/blender/model_dino.py
-    passes a Blender-modelled base instead of the forged skin."""
-    low = make_low(base, head_joints)
+    passes a Blender-modelled base instead of the forged skin. `style`
+    overrides the scale look (scale_depth, groove_dark, scale_vary), the
+    decimation (protect_head, low_tris; keep_small = (thin, size) leaves
+    small thin loose parts undecimated), the texture size (tex) and output
+    folder (out_dir), the bake cage (cage), whether the bake source is voxel
+    remeshed (remesh); normal_source = (positions, normals) gives the written
+    mesh the normals of the nearest source vertex instead of its own (the
+    characters' faces are shaded with hand-bent normals)."""
+    global SCALE_DEPTH, GROOVE_DARK, SCALE_VARY, TEX, CAGE
+    if style:
+        SCALE_DEPTH = style.get("scale_depth", SCALE_DEPTH)
+        GROOVE_DARK = style.get("groove_dark", GROOVE_DARK)
+        SCALE_VARY = style.get("scale_vary", SCALE_VARY)
+        TEX = style.get("tex", TEX)
+        CAGE = style.get("cage", CAGE)
+    style = style or {}
+    out_dir = style.get("out_dir", OUT_DIR)
+    low = make_low(base, head_joints, style.get("protect_head", True), style.get("low_tris", LOW_TRIS),
+                   style.get("keep_small"))
 
     # Bake source: the game mesh itself, subdivided and sculpted, so the
     # maps carry only the scale detail and the bake rays only have to bridge
@@ -553,10 +629,13 @@ def finish(species, doc, bones, eye, colors, base, head_joints):
     # Decimation leaves long thin triangles, and noise sampled on their
     # subdivided vertices smears into streaks. A voxel remesh gives the
     # scales evenly spaced vertices to be sculpted on.
-    rm = high.modifiers.new("remesh", "REMESH")
-    rm.mode = "VOXEL"
-    rm.voxel_size = VOXEL
-    rm.adaptivity = 0.0
+    # (style remesh=False skips it: no scales to sculpt, and the voxels would
+    # fuse thin layers such as a character's collar, lapels and glasses.)
+    if style.get("remesh", True):
+        rm = high.modifiers.new("remesh", "REMESH")
+        rm.mode = "VOXEL"
+        rm.voxel_size = VOXEL
+        rm.adaptivity = 0.0
     apply_modifiers(high)
     # Bone weights (for the finer head scales) from the low mesh, and sharp
     # forged colours from the nearest point on the smoothed forged mesh (the
@@ -581,7 +660,7 @@ def finish(species, doc, bones, eye, colors, base, head_joints):
     sculpt_scales(high, colors, head_joints)
     log("sculpted scales")
 
-    os.makedirs(OUT_DIR, exist_ok=True)
+    os.makedirs(out_dir, exist_ok=True)
     base.hide_render = True
     # Where a bake ray misses (the smoothed high surface pulls away from the
     # low one on sharp tips), fall back to a flat normal and to the low
@@ -600,7 +679,7 @@ def finish(species, doc, bones, eye, colors, base, head_joints):
     img_n = new_image("normal", True)
     bake(high, low, "NORMAL", img_n)
     normal = np.where(hit, image_np(img_n), np.array([0.5, 0.5, 1.0, 1.0], np.float32))
-    save_png(img_n, os.path.join(OUT_DIR, species + "_normal.png"), clean_normals(normal))
+    save_png(img_n, os.path.join(out_dir, species + "_normal.png"), clean_normals(normal))
 
     img_a = new_image("albedo", False)
     bake(high, low, "EMIT", img_a, "albedo")
@@ -609,12 +688,20 @@ def finish(species, doc, bones, eye, colors, base, head_joints):
     bake(high, low, "EMIT", img_g, "glow")
     albedo[..., 3] = np.where(hit[..., 0], image_np(img_g)[..., 0], fallback_glow)
     out_img = bpy.data.images.new("albedo_out", TEX, TEX, alpha=True, float_buffer=False)
-    save_png(out_img, os.path.join(OUT_DIR, species + "_albedo.png"), albedo)
+    save_png(out_img, os.path.join(out_dir, species + "_albedo.png"), albedo)
     log("ray misses filled: %d texels" % missed)
 
     part = low_arrays(low, len(bones))
+    if "normal_source" in style:
+        from mathutils.kdtree import KDTree
+        sp, sn = style["normal_source"]
+        kd = KDTree(len(sp))
+        for i, q in enumerate(sp):
+            kd.insert(q, i)
+        kd.balance()
+        part["normals"] = np.array([sn[kd.find(q)[1]] for q in part["positions"]], np.float32)
     parts = [part] + ([eye] if eye else [])
-    out = os.path.join(OUT_DIR, species + ".glb")
+    out = os.path.join(out_dir, species + ".glb")
     GlbWriter().write(out, bones, parts, name=doc["nodes"][doc["scenes"][0]["nodes"][0]]["name"])
     log("wrote %s: %d verts, %d tris (base %d tris)" % (out, len(part["positions"]), len(part["indices"]), len(base.data.polygons)))
 

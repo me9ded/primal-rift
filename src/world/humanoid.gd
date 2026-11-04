@@ -1,15 +1,19 @@
 extends Node3D
-## A person (player tamer or NPC). Uses the forged, skinned character model
-## assets/models/people/<id>.glb (tools/forge/people.py) with cel materials
-## and a procedural skeleton animation; falls back to a primitive figure when
-## no model exists for the id. `look` = campaign.json look (coat, skin, hair,
-## hat hex colours, optional scale).
+## A person (player tamer or NPC). Uses the skinned character model with cel
+## materials and a procedural skeleton animation: the textured Blender remodel
+## assets/models/people_hd/<id>.glb (tools/blender/model_person.py) when the
+## HD models setting is on and one exists, else the forged
+## assets/models/people/<id>.glb (tools/forge/people.py); falls back to a
+## primitive figure when no model exists for the id. `look` = campaign.json
+## look (coat, skin, hair, hat hex colours, optional scale).
 
 const EnvKit = preload("res://src/world/env_kit.gd")
 const CREATURE := preload("res://assets/shaders/creature.gdshader")
 const OUTLINE := preload("res://assets/shaders/creature_outline.gdshader")
 const EYE := preload("res://assets/shaders/eye.gdshader")
 const MODEL_DIR := "res://assets/models/people/"
+const HD_DIR := "res://assets/models/people_hd/"
+const DinoBuilder = preload("res://src/visual/dino_builder.gd")
 
 static var _scenes: Dictionary = {}
 
@@ -26,7 +30,15 @@ var _head: Node3D
 
 
 static func model_path(id: String) -> String:
+	if DinoBuilder.use_hd and has_hd(id):
+		return HD_DIR + id + ".glb"
 	return MODEL_DIR + id + ".glb"
+
+
+static func has_hd(id: String) -> bool:
+	return ResourceLoader.exists(HD_DIR + id + ".glb") \
+		and ResourceLoader.exists(HD_DIR + id + "_albedo.png") \
+		and ResourceLoader.exists(HD_DIR + id + "_normal.png")
 
 
 static func create(look: Dictionary, id: String = "") -> Node3D:
@@ -54,6 +66,11 @@ func _build_forged(id: String) -> void:
 	skin.set_shader_parameter("spec_strength", 0.03)
 	skin.set_shader_parameter("shadow_receive", 0.35)
 	skin.set_shader_parameter("band_softness", 0.12)
+	if path.begins_with(HD_DIR):
+		skin.set_shader_parameter("use_textures", true)
+		skin.set_shader_parameter("albedo_tex", load(HD_DIR + id + "_albedo.png"))
+		skin.set_shader_parameter("normal_tex", load(HD_DIR + id + "_normal.png"))
+		skin.set_shader_parameter("normal_depth", 0.5)
 	var o := ShaderMaterial.new()
 	o.shader = OUTLINE
 	o.set_shader_parameter("thickness", 0.0065)

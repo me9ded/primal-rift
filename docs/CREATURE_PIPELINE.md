@@ -36,7 +36,7 @@ The existing generator is the authoritative editable source. Do not hand-edit ge
 
 ## Blender HD remakes
 
-`tools/blender/remake_dino.py` turns a forged model into a lighter, UV-mapped, textured one. The forged GLB stays the shape and weight source, so a remake follows the same species data and can be regenerated at any time. All 20 species have a remake, and the game uses them by default. Settings → Graphics → HD dinosaur models switches back to the forged models.
+`tools/blender/remake_dino.py` turns a forged model into a lighter, UV-mapped, textured one. The forged GLB stays the shape and weight source, so a remake follows the same species data and can be regenerated at any time. All 20 species have a remake, and the game uses them by default. Settings → Graphics → HD models switches back to the forged models.
 
 ```bash
 # Blender 5.2.3 (brew install --cask blender); 15-40 s and up to about 3 GB RAM per species
@@ -79,6 +79,25 @@ Results for all 14 species:
 `tools/scene_profile.gd` was run at 2868×1320 on the M2, once as is and once with `--hd-dinos`. The HD models changed frame times by between −4% and +1% in every scene and setting, which is within run-to-run noise. Battle at desktop defaults was 4.86 ms forged and 4.77 ms HD; Ember Caldera field was 11.11 and 10.93 ms. Fewer triangles balances out the two texture samples. Repeated on 29 Oct 2026 with all 20 remakes, the HD frame times were again within ±0.6 ms of the forged ones in every scene and setting. With six different species on screen, the HD models used 64 MB more texture memory and 15 MB less vertex memory than the forged ones (about 10.7 MB of textures per species, measured with `Performance.RENDER_TEXTURE_MEM_USED` on the Mac). These numbers are for the Mac. No iPhone run has been made.
 
 The scales and belly plates read clearly in close-ups and finishers, but only subtly at normal battle-camera distance. Silhouette, proportions and procedural animation are the same as the forged models, because they come from them. The remakes keep the original paint's quirks, such as Emberfang's pale flank patches.
+
+### Blender remodels (current HD models)
+
+The HD files are now made by three scripts that build a new high-resolution source in Blender and then finish it with `remake_dino.finish()`. That last step decimates, unwraps, bakes and writes the GLB, as described above. `remake_dino.py` on its own still works, but no shipped model comes from it any more.
+
+```bash
+blender -b --factory-startup -P tools/blender/model_forged.py -- <species>    # every dinosaur
+blender -b --factory-startup -P tools/blender/model_person.py -- <id>         # characters ("player" or an NPC id)
+```
+
+Run them one at a time. A build uses up to about 3 GB of RAM, and on an 8 GB machine two builds at once go into swap.
+
+- **Dinosaurs** (`model_forged.py`, all 20): `tools/blender/forge_fine.py` runs the species' forge plan unchanged, at half the forged voxel size. Horns, spikes and claws get 16 sides and 12 segments, and teeth are 1.35× larger. Blender then smooths the skin and replaces the faceted forged eyes with smooth eyeballs and eyelid shells (from `model_dino.py`). 18,000 skin triangles and 2048² maps.
+- `model_dino.py` also builds a hand-sculpted Emberfang (metaball forms on the forged bones, `tools/blender/sculpt.py`). It is not shipped, because it looked out of place next to the rest of the roster.
+- **Characters** (`model_person.py`): `tools/blender/people_fine.py` builds the character's look at a 5 mm voxel (forged: 7.5 mm), with finer hair clumps, brows, mouth, glasses rims and eyes. Blender decimates it to 24,000 triangles (forged: 87,000–108,000) without the head protection the dinosaurs use, because the head and hair are half the vertices. Small thin loose parts (under 12 mm thick and 8 cm across: the mouth stroke, eyebrows, glasses rims) are left undecimated. Without that they smear. There are no scales. The maps are 1024², with a 4 mm cage because clothing layers are millimetres apart. The forged face normals are copied onto the low mesh, so the head keeps its soft anime shading. Output goes to `assets/models/people_hd/<id>.glb`, `_albedo.png` and `_normal.png`. The `.import` flags are the same as for the dinosaurs.
+
+The HD models setting (Settings → Graphics → HD models, stored as `hd_dinos`) now covers characters too. `Humanoid.model_path()` returns the `people_hd` model when `DinoBuilder.use_hd` is set and all three files exist, otherwise the forged one. `tests/test_hd_models.gd` checks the characters as it checks the dinosaurs.
+
+Review a character with `godot --path . -s res://tools/people_view.gd -- <out-dir> <id>`. Add `--forged-dinos` for the forged model (the lineup shot then also shows a primitive figure for that argument).
 
 ## Emberfang benchmark additions
 

@@ -26,7 +26,7 @@ func _build(b: VBoxContainer) -> void:
 	_choice(col, "Shadows & effects", "shadows", ["Off", "Low", "Medium", "High"])
 	_slider(col, "Render scale", "render_scale", 0.5, 1.0, 0.05, true)
 	_toggle(col, "Cel outlines (new models)", "outlines")
-	_toggle(col, "HD dinosaur models", "hd_dinos")
+	_toggle(col, "HD models", "hd_dinos")
 	_toggle(col, "Glow", "glow")
 	_section(col, "Controls & battle")
 	_slider(col, "Camera sensitivity", "mouse_sensitivity", 0.2, 3.0, 0.1, false)
